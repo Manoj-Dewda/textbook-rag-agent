@@ -35,6 +35,17 @@ def test_loads_valid_file_and_skips_blank_lines(tmp_path):
     assert qs[0].type is QuestionType.FACTUAL
 
 
+@pytest.mark.parametrize("lang", ["en", "hi", "hi-Latn", "mai"])
+def test_accepts_language_tags(tmp_path, lang):
+    assert load_eval_set(_write(tmp_path, _q(language=lang)))[0].language == lang
+
+
+@pytest.mark.parametrize("lang", ["EN", "hindi", "hi-latn", "hi_Latn", "hi-Latin"])
+def test_rejects_bad_language_tags(tmp_path, lang):
+    with pytest.raises(EvalSetError, match="language"):
+        load_eval_set(_write(tmp_path, _q(language=lang)))
+
+
 def test_unanswerable_needs_no_sources(tmp_path):
     p = _write(tmp_path, _q(type="unanswerable", sources=[]))
     assert load_eval_set(p)[0].sources == ()

@@ -40,12 +40,17 @@ class EvalQuestion(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]*$")
-    language: str = Field(pattern=r"^[a-z]{2,3}$")  # ISO 639 code: en, hi, ta, ...
+    # A BCP 47 language tag: a language code, optionally with a script.
+    # "en", "hi" (Hindi in Devanagari), "hi-Latn" (Hindi typed in English
+    # letters, often called Hinglish).
+    language: str = Field(pattern=r"^[a-z]{2,3}(-[A-Z][a-z]{3})?$")
     type: QuestionType
     question: str = Field(min_length=3)
     reference_answer: str = Field(min_length=1)
-    # Answerable questions point to the pages that hold the answer. Retrieval
-    # is scored by whether it finds these pages.
+    # The pages that hold the answer; retrieval is scored on finding them.
+    # For factual and conceptual questions, finding ANY listed page is enough
+    # (some answers appear on more than one page). For multi_hop questions,
+    # ALL listed pages are needed.
     sources: tuple[SourceRef, ...] = ()
 
     @model_validator(mode="after")
