@@ -1,0 +1,38 @@
+[project]
+name = "textbook-rag-agent"
+version = "0.1.0"
+description = "A study assistant that answers students' questions from their textbook, with citations, in English and Indian languages."
+readme = "README.md"
+authors = [
+    { name = "Manoj Dewda", email = "dewdamanoj9@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.14.4",
+]
+
+[project.scripts]
+textbook-rag-agent = "textbook_rag_agent.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: errors and undefined names. I: sorted imports. B: likely bugs.
+# UP: modern syntax. SIM: simpler code. RUF: ruff's own checks.
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

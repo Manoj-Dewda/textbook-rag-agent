@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# Secrets: copy .env.example to .env and fill it in. Never commit .env.
+.env
+
+# Textbook files and everything built from them. Textbooks are downloaded
+# by each user (see data/README.md), not redistributed in this repo.
+data/raw/
+data/index/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
