@@ -13,6 +13,7 @@ dist/
 # by each user (see data/README.md), not redistributed in this repo.
 data/raw/
 data/index/
+data/models/
 
 # Editors and OS
 .vscode/

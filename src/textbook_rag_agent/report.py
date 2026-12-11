@@ -1,0 +1,118 @@
+"""Turning judgements into a results table."""
+
+from __future__ import annotations
+
+import statistics
+from collections.abc import Callable, Sequence
+
+from pydantic import BaseModel
+
+from textbook_rag_agent.evalset import QuestionType
+from textbook_rag_agent.judge import Judgement, Verdict
+
+
+class GroupStats(BaseModel):
+    n: int
+    correct: int
+    partial: int
+    incorrect: int
+    script_ok: int
+
+    @property
+    def accuracy(self) -> float:
+        """Correct = 1, partially correct = 0.5, incorrect = 0."""
+        return (self.correct + 0.5 * self.partial) / self.n if self.n else 0.0
+
+
+class Summary(BaseModel):
+    run: str
+    n: int
+    overall: GroupStats
+    by_type: dict[str, GroupStats]
+    by_language: dict[str, GroupStats]
+    # Of the answerable questions, how many did it wrongly decline?
+    declined_answerable: int
+    # Of the unanswerable ones, how many did it correctly say the book doesn't cover?
+    admitted_unanswerable: int
+    n_unanswerable: int
+    latency_p50_s: float
+    latency_p95_s: float
+    answer_tokens_total: int
+
+
+def _stats(js: Sequence[Judgement]) -> GroupStats:
+    return GroupStats(
+        n=len(js),
+        correct=sum(j.verdict is Verdict.CORRECT for j in js),
+        partial=sum(j.verdict is Verdict.PARTIAL for j in js),
+        incorrect=sum(j.verdict is Verdict.INCORRECT for j in js),
+        script_ok=sum(j.script_ok for j in js),
+    )
+
+
+def _group(js: Sequence[Judgement], key: Callable[[Judgement], str]) -> dict[str, GroupStats]:
+    keys = sorted({key(j) for j in js})
+    return {k: _stats([j for j in js if key(j) == k]) for k in keys}
+
+
+def _percentile(xs: Sequence[float], p: float) -> float:
+    if not xs:
+        return 0.0
+    xs = sorted(xs)
+    return round(xs[min(len(xs) - 1, round(p * (len(xs) - 1)))], 2)
+
+
+def summarize(run: str, js: Sequence[Judgement]) -> Summary:
+    unans = [j for j in js if j.type is QuestionType.UNANSWERABLE]
+    ans = [j for j in js if j.type is not QuestionType.UNANSWERABLE]
+    lat = [j.answer_latency_s for j in js]
+    return Summary(
+        run=run,
+        n=len(js),
+        overall=_stats(js),
+        by_type=_group(js, lambda j: j.type.value),
+        by_language=_group(js, lambda j: j.language),
+        declined_answerable=sum(j.says_not_in_book for j in ans),
+        admitted_unanswerable=sum(j.says_not_in_book for j in unans),
+        n_unanswerable=len(unans),
+        latency_p50_s=round(statistics.median(lat), 2) if lat else 0.0,
+        latency_p95_s=_percentile(lat, 0.95),
+        answer_tokens_total=sum(j.answer_tokens for j in js),
+    )
+
+
+def _row(name: str, g: GroupStats) -> str:
+    return (
+        f"| {name} | {g.n} | {g.correct} | {g.partial} | {g.incorrect} "
+        f"| **{g.accuracy:.0%}** | {g.script_ok}/{g.n} |"
+    )
+
+
+def to_markdown(s: Summary) -> str:
+    head = (
+        "| | n | correct | partial | incorrect | accuracy | right script |\n"
+        "|---|---|---|---|---|---|---|"
+    )
+    lines = [
+        f"# Results: `{s.run}`",
+        "",
+        f"{s.n} questions. Accuracy counts a partially correct answer as half.",
+        "",
+        head,
+        _row("**all**", s.overall),
+        *(_row(k, g) for k, g in s.by_type.items()),
+        "",
+        head,
+        *(_row(k, g) for k, g in s.by_language.items()),
+        "",
+        f'- Said "the book doesn\'t cover this" on unanswerable questions: '
+        f"**{s.admitted_unanswerable}/{s.n_unanswerable}**",
+        f"- Wrongly declined answerable questions: "
+        f"**{s.declined_answerable}/{s.n - s.n_unanswerable}**",
+        f"- Answer latency: median {s.latency_p50_s}s, p95 {s.latency_p95_s}s",
+        f"- Answer tokens (output + thinking), all questions: {s.answer_tokens_total:,}",
+        "",
+        "With 40 questions, one question is 2.5 points: differences of a few "
+        "points between runs are noise, not progress.",
+    ]
+    return "\n".join(lines) + "\n"

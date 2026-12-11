@@ -1,4 +1,13 @@
-"""Command line entry point. Grows a subcommand per phase."""
+"""Command line entry point.
+
+A run lives in results/<run>/:
+    answers.jsonl   one answer per question       (textbook-rag-agent answer)
+    judged.jsonl    one verdict per answer        (textbook-rag-agent judge)
+    report.md       the results table             (textbook-rag-agent report)
+    summary.json    the same numbers, for scripts
+Each step reads the previous step's file, so a step can be re-run alone, and
+an interrupted step continues where it stopped.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +17,9 @@ from collections import Counter
 from pathlib import Path
 
 from textbook_rag_agent.evalset import EvalSetError, load_eval_set
+
+DEFAULT_EVALS = Path("evals/questions.jsonl")
+RESULTS = Path("results")
 
 
 def _check_evals(path: Path) -> int:
@@ -24,16 +36,162 @@ def _check_evals(path: Path) -> int:
     return 0
 
 
+def _llm(model_attr: str):
+    # Imported here so `check-evals` and `report` work without an API key.
+    from textbook_rag_agent.config import load_settings
+    from textbook_rag_agent.llm import GeminiLLM
+
+    s = load_settings()
+    return GeminiLLM(
+        api_key=s.gemini_api_key,
+        model=getattr(s, model_attr),
+        timeout_s=s.timeout_s,
+        min_interval_s=s.min_interval_s,
+    )
+
+
+def _answer(run: str, evals: Path, limit: int | None) -> int:
+    from textbook_rag_agent.answer import run_answers
+
+    questions = load_eval_set(evals)[:limit]
+    llm = _llm("answer_model")
+    out = RESULTS / run / "answers.jsonl"
+    print(f"answering {len(questions)} questions closed-book with {llm.model} -> {out}")
+    answered, failed = run_answers(llm, questions, out)
+    print(f"done: {answered} new, {failed} failed" + (" (run again to retry)" if failed else ""))
+    return 1 if failed else 0
+
+
+def _judge(run: str, evals: Path) -> int:
+    from textbook_rag_agent.judge import run_judging
+
+    llm = _llm("judge_model")
+    answers = RESULTS / run / "answers.jsonl"
+    if not answers.exists():
+        print(f"error: {answers} not found; run `answer` first", file=sys.stderr)
+        return 1
+    out = RESULTS / run / "judged.jsonl"
+    print(f"judging {answers} with {llm.model} -> {out}")
+    judged, failed = run_judging(llm, load_eval_set(evals), answers, out)
+    print(f"done: {judged} new, {failed} failed" + (" (run again to retry)" if failed else ""))
+    return 1 if failed else 0
+
+
+def _report(run: str) -> int:
+    from textbook_rag_agent.judge import Judgement
+    from textbook_rag_agent.report import summarize, to_markdown
+    from textbook_rag_agent.results import read_records
+
+    judged = RESULTS / run / "judged.jsonl"
+    js = list(read_records(judged, Judgement))
+    if not js:
+        print(f"error: no judgements in {judged}; run `judge` first", file=sys.stderr)
+        return 1
+    s = summarize(run, js)
+    md = to_markdown(s)
+    (RESULTS / run / "report.md").write_text(md, encoding="utf-8")
+    (RESULTS / run / "summary.json").write_text(s.model_dump_json(indent=2) + "\n", "utf-8")
+    print(md)
+    return 0
+
+
+def _index_config(size: int, overlap: int, model: str | None):
+    from textbook_rag_agent.chunk import ChunkConfig
+    from textbook_rag_agent.index import DEFAULT_EMBEDDING, IndexConfig
+
+    return IndexConfig(
+        embedding_model=model or DEFAULT_EMBEDDING,
+        chunking=ChunkConfig(size=size, overlap=overlap),
+    )
+
+
+def _index(cfg) -> int:
+    from textbook_rag_agent.book import CONCEPTS_OF_BIOLOGY, read_pages
+    from textbook_rag_agent.chunk import chunk_pages
+    from textbook_rag_agent.index import build_index
+
+    pages = read_pages(CONCEPTS_OF_BIOLOGY)
+    chunks = chunk_pages(pages, cfg.chunking)
+    words = [len(c.text.split()) for c in chunks]
+    print(f"{len(pages)} pages -> {len(chunks)} chunks ({min(words)}-{max(words)} words)")
+    path = build_index(chunks, cfg)
+    print(f"index saved to {path}")
+    return 0
+
+
+def _eval_retrieval(cfg, evals: Path) -> int:
+    from textbook_rag_agent.index import Retriever
+    from textbook_rag_agent.retrieval_eval import evaluate, report
+
+    retriever = Retriever(cfg)
+    try:
+        results = evaluate(retriever.search, load_eval_set(evals))
+    finally:
+        retriever.close()
+    out = RESULTS / "retrieval" / cfg.name()
+    out.mkdir(parents=True, exist_ok=True)
+    md = report(cfg.name(), results)
+    (out / "report.md").write_text(md, encoding="utf-8")
+    (out / "results.jsonl").write_text(
+        "".join(r.model_dump_json() + "\n" for r in results), encoding="utf-8"
+    )
+    print(md)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="textbook-rag-agent")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("check-evals", help="validate an eval set and print its make-up")
-    p.add_argument("path", type=Path, nargs="?", default=Path("evals/questions.jsonl"))
+    p.add_argument("path", type=Path, nargs="?", default=DEFAULT_EVALS)
+
+    p = sub.add_parser("answer", help="answer the eval questions (closed-book)")
+    p.add_argument("--run", required=True, help="run name, e.g. baseline")
+    p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
+    p.add_argument("--limit", type=int, help="only the first N questions (for a quick try)")
+
+    p = sub.add_parser("judge", help="score a run's answers with the LLM judge")
+    p.add_argument("--run", required=True)
+    p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
+
+    p = sub.add_parser("report", help="print and save a run's results table")
+    p.add_argument("--run", required=True)
+
+    for name, help_ in (
+        ("index", "build the search index from the textbook"),
+        ("eval-retrieval", "score search alone (no LLM) against the eval set"),
+    ):
+        p = sub.add_parser(name, help=help_)
+        p.add_argument("--chunk-size", type=int, default=200, help="words per chunk")
+        p.add_argument("--overlap", type=int, default=50, help="words shared between chunks")
+        p.add_argument("--embedding-model", help="fastembed model name")
+        if name == "eval-retrieval":
+            p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
 
     args = parser.parse_args(argv)
-    if args.command == "check-evals":
-        return _check_evals(args.path)
+    try:
+        if args.command == "check-evals":
+            return _check_evals(args.path)
+        if args.command == "answer":
+            return _answer(args.run, args.evals, args.limit)
+        if args.command == "judge":
+            return _judge(args.run, args.evals)
+        if args.command == "report":
+            return _report(args.run)
+        if args.command in ("index", "eval-retrieval"):
+            cfg = _index_config(args.chunk_size, args.overlap, args.embedding_model)
+            if args.command == "index":
+                return _index(cfg)
+            return _eval_retrieval(cfg, args.evals)
+    except Exception as e:
+        from textbook_rag_agent.book import BookError
+        from textbook_rag_agent.config import ConfigError
+
+        if isinstance(e, ConfigError | EvalSetError | BookError | FileNotFoundError):
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        raise
     return 2  # unreachable: argparse rejects unknown commands
 
 
