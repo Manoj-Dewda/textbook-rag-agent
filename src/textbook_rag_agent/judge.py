@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from textbook_rag_agent.answer import AnswerRecord
 from textbook_rag_agent.evalset import EvalQuestion, QuestionType
-from textbook_rag_agent.llm import LLM, LLMError
+from textbook_rag_agent.llm import LLM, LLMError, QuotaExhausted
 from textbook_rag_agent.results import append_record, read_records, saved_ids
 
 
@@ -161,6 +161,10 @@ def run_judging(
             continue
         try:
             j = judge_one(llm, q, a)
+        except QuotaExhausted as e:
+            failed += 1
+            log(f"  STOPPED at {a.id}: {e}. Run the same command again after the reset.")
+            break
         except LLMError as e:
             failed += 1
             log(f"  FAILED {a.id}: {e}")

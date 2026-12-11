@@ -15,7 +15,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from textbook_rag_agent.evalset import EvalQuestion
-from textbook_rag_agent.llm import LLM, LLMError
+from textbook_rag_agent.llm import LLM, LLMError, QuotaExhausted
 from textbook_rag_agent.results import append_record, saved_ids
 
 ANSWER_SYSTEM = """\
@@ -78,6 +78,10 @@ def run_answers(
             continue
         try:
             rec = answer_closed_book(llm, q)
+        except QuotaExhausted as e:
+            failed += 1
+            log(f"  STOPPED at {q.id}: {e}. Run the same command again after the reset.")
+            break
         except LLMError as e:
             failed += 1
             log(f"  FAILED {q.id}: {e}")

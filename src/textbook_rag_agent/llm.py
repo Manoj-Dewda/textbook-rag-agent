@@ -7,6 +7,7 @@ swappable in one place.
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -32,6 +33,35 @@ class LLMError(RuntimeError):
     """The provider failed after its retries, or returned no usable text."""
 
 
+class QuotaExhausted(LLMError):
+    """A daily (or other long) quota is used up. Retrying soon is pointless:
+    callers stop the whole run and resume it after the reset."""
+
+
+# Retry waits longer than this are treated as "quota exhausted", not "slow down".
+MAX_RATE_LIMIT_WAIT_S = 120.0
+# Status codes the SDK may retry by itself. 429 is left out on purpose: we
+# handle it below, because a per-minute limit (wait and retry) and a per-day
+# limit (stop) both come back as 429 and need opposite responses.
+_SDK_RETRY_CODES = [408, 500, 502, 503, 504, 529]
+
+
+def retry_delay_s(message: str) -> float | None:
+    """Parse "Please retry in 18h36m13.05s" / "retry in 4.2s" from a 429 message."""
+    m = re.search(r"retry in ((?:\d+h)?(?:\d+m)?[\d.]+s)", message)
+    if not m:
+        return None
+    parts = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?([\d.]+)s", m.group(1))
+    if not parts:
+        return None
+    h, mins, secs = parts.groups()
+    return int(h or 0) * 3600 + int(mins or 0) * 60 + float(secs)
+
+
+def is_daily_quota(message: str) -> bool:
+    return bool(re.search(r"per ?day|PerDay", message, re.IGNORECASE))
+
+
 class LLM(Protocol):
     model: str
 
@@ -49,19 +79,25 @@ class GeminiLLM:
         timeout_s: float = 60.0,
         min_interval_s: float = 0.0,
         attempts: int = 5,
+        rate_limit_retries: int = 3,
     ) -> None:
         self.model = model
         self._min_interval_s = min_interval_s
         self._last_call = 0.0
         self._lock = threading.Lock()
-        # The SDK retries rate limits (429), timeouts and server errors itself,
-        # with exponential backoff. We configure it instead of writing our own.
+        self._rate_limit_retries = rate_limit_retries
+        # The SDK retries timeouts and server errors itself, with exponential
+        # backoff. We configure it instead of writing our own. Rate limits
+        # (429) are handled in generate().
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
                 timeout=int(timeout_s * 1000),
                 retry_options=types.HttpRetryOptions(
-                    attempts=attempts, initial_delay=2.0, max_delay=60.0
+                    attempts=attempts,
+                    initial_delay=2.0,
+                    max_delay=60.0,
+                    http_status_codes=_SDK_RETRY_CODES,
                 ),
             ),
         )
@@ -82,16 +118,27 @@ class GeminiLLM:
             config.response_mime_type = "application/json"
             config.response_json_schema = json_schema
 
-        self._pace()
-        start = time.perf_counter()
-        try:
-            r = self._client.models.generate_content(
-                model=self.model, contents=prompt, config=config
-            )
-        except errors.APIError as e:
-            raise LLMError(f"{self.model}: HTTP {e.code}: {e.message}") from e
-        except Exception as e:  # network errors that outlasted the retries
-            raise LLMError(f"{self.model}: {type(e).__name__}: {e}") from e
+        for attempt in range(self._rate_limit_retries + 1):
+            self._pace()
+            start = time.perf_counter()
+            try:
+                r = self._client.models.generate_content(
+                    model=self.model, contents=prompt, config=config
+                )
+                break
+            except errors.APIError as e:
+                msg = str(e.message or "")
+                if e.code != 429:
+                    raise LLMError(f"{self.model}: HTTP {e.code}: {msg}") from e
+                delay = retry_delay_s(msg)
+                if is_daily_quota(msg) or (delay or 0) > MAX_RATE_LIMIT_WAIT_S:
+                    wait = f" (resets in {delay / 3600:.1f} h)" if delay else ""
+                    raise QuotaExhausted(f"{self.model}: daily quota used up{wait}") from e
+                if attempt == self._rate_limit_retries:
+                    raise LLMError(f"{self.model}: still rate-limited after retries") from e
+                time.sleep(delay if delay is not None else 2.0 * 2**attempt)
+            except Exception as e:  # network errors that outlasted the SDK's retries
+                raise LLMError(f"{self.model}: {type(e).__name__}: {e}") from e
         latency = time.perf_counter() - start
 
         text = r.text
