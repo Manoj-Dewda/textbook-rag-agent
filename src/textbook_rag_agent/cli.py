@@ -171,6 +171,58 @@ def _eval_retrieval(cfg, evals: Path, method: str = "dense") -> int:
     return 0
 
 
+CALIBRATION = Path("evals/judge-calibration")
+CALIBRATION_RUNS = ("baseline", "rag-v1", "rag-v2")
+
+
+def _calibrate_make(size: int, evals: Path) -> int:
+    from textbook_rag_agent.answer import AnswerRecord
+    from textbook_rag_agent.calibration import Candidate, make_sheet, sample
+    from textbook_rag_agent.judge import Judgement
+    from textbook_rag_agent.results import read_records
+
+    sheet_path = CALIBRATION / "labels.md"
+    if sheet_path.exists():
+        print(f"error: {sheet_path} exists; it may hold your labels. Delete it first.")
+        return 1
+    questions = {q.id: q for q in load_eval_set(evals)}
+    cands = []
+    for run in CALIBRATION_RUNS:
+        answers = {a.id: a for a in read_records(RESULTS / run / "answers.jsonl", AnswerRecord)}
+        for j in read_records(RESULTS / run / "judged.jsonl", Judgement):
+            cands.append(
+                Candidate(run=run, question=questions[j.id], answer=answers[j.id], judgement=j)
+            )
+    picked = sample(cands, size)
+    sheet, key = make_sheet(picked)
+    CALIBRATION.mkdir(parents=True, exist_ok=True)
+    sheet_path.write_text(sheet, encoding="utf-8")
+    (CALIBRATION / "key.jsonl").write_text(
+        "".join(k.model_dump_json() + "\n" for k in key), encoding="utf-8"
+    )
+    print(f"{len(picked)} items from {len(cands)} judged answers -> {sheet_path}")
+    return 0
+
+
+def _calibrate_score() -> int:
+    from textbook_rag_agent.calibration import KeyEntry, agreement, parse_sheet, to_markdown
+    from textbook_rag_agent.judge import Judgement
+    from textbook_rag_agent.results import read_records
+
+    labels = parse_sheet((CALIBRATION / "labels.md").read_text(encoding="utf-8"))
+    key = {k.item: k for k in read_records(CALIBRATION / "key.jsonl", KeyEntry)}
+    judged = {
+        (run, j.id): j
+        for run in CALIBRATION_RUNS
+        for j in read_records(RESULTS / run / "judged.jsonl", Judgement)
+    }
+    a = agreement(labels, key, judged)
+    md = to_markdown(a)
+    (CALIBRATION / "report.md").write_text(md, encoding="utf-8")
+    print(md)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="textbook-rag-agent")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -210,6 +262,11 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
             p.add_argument("--search", choices=["dense", "bm25", "hybrid"], default="dense")
 
+    p = sub.add_parser("calibrate", help="check the judge against human labels")
+    p.add_argument("action", choices=["make", "score"])
+    p.add_argument("--size", type=int, default=40, help="make: items to label")
+    p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
+
     args = parser.parse_args(argv)
     try:
         if args.command == "check-evals":
@@ -220,6 +277,10 @@ def main(argv: list[str] | None = None) -> int:
             return _judge(args.run, args.evals)
         if args.command == "report":
             return _report(args.run)
+        if args.command == "calibrate":
+            if args.action == "make":
+                return _calibrate_make(args.size, args.evals)
+            return _calibrate_score()
         if args.command in ("index", "eval-retrieval"):
             cfg = _index_config(
                 args.chunk_size, args.overlap, args.embedding_model, not args.no_prefixes
