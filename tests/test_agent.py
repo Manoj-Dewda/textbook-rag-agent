@@ -34,8 +34,9 @@ def _search(query, k):
     return [Hit(chunk, 0.9)][:k]
 
 
-def _run(script, **kw):
+def _run(script, prefetch=False, **kw):
     llm = FakeChatLLM(script)
+    kw["prefetch"] = prefetch
     rec = run_agent(llm, Q, _search, BOOK, PAGES, **kw)
     return llm, rec
 
@@ -140,3 +141,29 @@ def test_agent_stats():
     assert (st.read_pages, st.tool_errors, st.forced_finishes) == (1, 1, 0)
     assert "1/2 questions searched more than once" in agent_markdown(st)
     assert agent_stats([a.model_copy(update={"mode": Mode.RAG})]) is None
+
+
+def test_prefetch_starts_from_rag_excerpts_and_can_answer_in_one_call():
+    llm, rec = _run(
+        [[("final_answer", {"answer": "Cellulose.", "cited_pages": [70]})]], prefetch=True
+    )
+    first = llm.chat.sent[0]["text"]
+    assert "[p. 70] Cellulose walls." in first
+    assert first.rstrip().endswith("Question: What is a plant cell wall made of?")
+    assert rec.llm_calls == 1  # same cost as RAG mode
+    assert rec.steps[0].args == {"query": Q.question, "prefetch": True}
+    assert [c.pages for c in rec.retrieved] == [[84]]
+    c = check_citations(Q, rec)
+    assert (c.retrieved_ok, c.cited_ok, c.citations_in_excerpts) == (True, True, True)
+
+
+def test_prefetch_still_allows_more_searches():
+    _, rec = _run(
+        [
+            [("search_textbook", {"query": "cellulose"})],
+            [("final_answer", {"answer": "Cellulose.", "cited_pages": [70]})],
+        ],
+        prefetch=True,
+    )
+    assert rec.llm_calls == 2
+    assert [s.tool for s in rec.steps] == ["search_textbook", "search_textbook", "final_answer"]

@@ -57,6 +57,21 @@ Page numbers are the printed ones shown in markers like [p. 70].
 )
 
 
+# With prefetch, the conversation starts from the same top-k excerpts RAG
+# mode uses. Questions those excerpts answer cost one LLM call, as in RAG;
+# the agent searches more only when they fall short.
+PREFETCH_PROMPT = """\
+Excerpts from a first search for this question:
+
+{excerpts}
+
+If these excerpts contain the facts needed, call final_answer now.
+Otherwise use the tools to search further.
+
+Question: {question}
+"""
+
+
 class SearchArgs(BaseModel):
     query: str = Field(min_length=2, description="What to look for, in English or Hindi.")
 
@@ -134,6 +149,7 @@ def run_agent(
     pages: Mapping[int, str],
     k: int = 5,
     max_steps: int = MAX_STEPS,
+    prefetch: bool = True,
 ) -> AnswerRecord:
     tools = _Tools(search, book, pages, k)
     trace: list[Step] = []
@@ -158,7 +174,20 @@ def run_agent(
             llm_calls=len(turns),
         )
 
-    turns.append(session.send(text=q.question))
+    first = q.question
+    if prefetch:
+        call = ToolCall(name="search_textbook", args={"query": q.question})
+        out = tools.run(call)
+        trace.append(
+            Step(
+                tool=call.name,
+                args={**call.args, "prefetch": True},
+                ok=True,
+                result=out[:TRACE_CHARS],
+            )
+        )
+        first = PREFETCH_PROMPT.format(excerpts=out, question=q.question)
+    turns.append(session.send(text=first))
     for step in range(max_steps):
         turn = turns[-1]
         results: list[tuple[str, dict[str, Any]]] = []

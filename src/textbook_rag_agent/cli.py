@@ -76,6 +76,7 @@ def _answer(args) -> int:
                 pages=pages_by_number(read_pages(CONCEPTS_OF_BIOLOGY)),
                 k=args.k,
                 max_steps=args.max_steps,
+                prefetch=not args.no_prefetch,
             )
             how = f"as an agent (max {args.max_steps} steps, search {cfg.name()})"
         else:
@@ -272,6 +273,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--run", required=True, help="run name, e.g. baseline")
     p.add_argument("--mode", choices=["closed-book", "rag", "agent"], default="closed-book")
     p.add_argument("--max-steps", type=int, default=6, help="agent: tool calls before forcing")
+    p.add_argument(
+        "--no-prefetch", action="store_true", help="agent: start with no excerpts (agent-v1 setup)"
+    )
     p.add_argument("--k", type=int, default=5, help="rag: chunks given to the model")
     p.add_argument("--chunk-size", type=int, default=200, help="rag: index chunk size")
     p.add_argument("--overlap", type=int, default=50, help="rag: index chunk overlap")
