@@ -50,14 +50,32 @@ def _llm(model_attr: str):
     )
 
 
-def _answer(run: str, evals: Path, limit: int | None) -> int:
-    from textbook_rag_agent.answer import run_answers
+def _answer(args) -> int:
+    from functools import partial
 
-    questions = load_eval_set(evals)[:limit]
+    from textbook_rag_agent.answer import answer_closed_book, answer_rag, run_answers
+    from textbook_rag_agent.book import CONCEPTS_OF_BIOLOGY
+
+    questions = load_eval_set(args.evals)[: args.limit]
     _, llm = _llm("answer_model")
-    out = RESULTS / run / "answers.jsonl"
-    print(f"answering {len(questions)} questions closed-book with {llm.model} -> {out}")
-    answered, failed = run_answers(llm, questions, out)
+    out = RESULTS / args.run / "answers.jsonl"
+    retriever = None
+    if args.mode == "rag":
+        from textbook_rag_agent.index import Retriever
+
+        cfg = _index_config(args.chunk_size, args.overlap, args.embedding_model)
+        retriever = Retriever(cfg)
+        answer = partial(answer_rag, search=retriever.search, book=CONCEPTS_OF_BIOLOGY, k=args.k)
+        how = f"with top-{args.k} chunks from {cfg.name()}"
+    else:
+        answer = answer_closed_book
+        how = "closed-book"
+    print(f"answering {len(questions)} questions {how}, model {llm.model} -> {out}")
+    try:
+        answered, failed = run_answers(llm, questions, out, answer=answer)
+    finally:
+        if retriever is not None:
+            retriever.close()
     print(f"done: {answered} new, {failed} failed" + (" (run again to retry)" if failed else ""))
     return 1 if failed else 0
 
@@ -148,8 +166,13 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("check-evals", help="validate an eval set and print its make-up")
     p.add_argument("path", type=Path, nargs="?", default=DEFAULT_EVALS)
 
-    p = sub.add_parser("answer", help="answer the eval questions (closed-book)")
+    p = sub.add_parser("answer", help="answer the eval questions")
     p.add_argument("--run", required=True, help="run name, e.g. baseline")
+    p.add_argument("--mode", choices=["closed-book", "rag"], default="closed-book")
+    p.add_argument("--k", type=int, default=5, help="rag: chunks given to the model")
+    p.add_argument("--chunk-size", type=int, default=200, help="rag: index chunk size")
+    p.add_argument("--overlap", type=int, default=50, help="rag: index chunk overlap")
+    p.add_argument("--embedding-model", help="rag: index embedding model")
     p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
     p.add_argument("--limit", type=int, help="only the first N questions (for a quick try)")
 
@@ -176,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "check-evals":
             return _check_evals(args.path)
         if args.command == "answer":
-            return _answer(args.run, args.evals, args.limit)
+            return _answer(args)
         if args.command == "judge":
             return _judge(args.run, args.evals)
         if args.command == "report":

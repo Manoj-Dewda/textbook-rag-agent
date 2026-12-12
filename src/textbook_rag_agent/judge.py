@@ -21,7 +21,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
-from textbook_rag_agent.answer import AnswerRecord
+from textbook_rag_agent.answer import AnswerRecord, Mode
 from textbook_rag_agent.evalset import EvalQuestion, QuestionType
 from textbook_rag_agent.llm import LLM, LLMError, QuotaExhausted
 from textbook_rag_agent.results import append_record, read_records, saved_ids
@@ -93,6 +93,42 @@ class Judgement(BaseModel):
     reason: str
     answer_latency_s: float
     answer_tokens: int  # output + thinking tokens of the answer
+    # RAG runs only (None for closed-book). Checked in code, not by the judge.
+    retrieved_ok: bool | None = None  # were the needed pages in the excerpts?
+    cited_ok: bool | None = None  # did it cite the right pages (or none, if unanswerable)?
+    citations_in_excerpts: bool | None = None  # were all cited pages among the excerpts?
+
+
+class CitationChecks(BaseModel):
+    retrieved_ok: bool | None
+    cited_ok: bool | None
+    citations_in_excerpts: bool | None
+
+
+def check_citations(q: EvalQuestion, a: AnswerRecord) -> CitationChecks:
+    """Compare cited and retrieved pages with the pages the eval set says hold
+    the answer. Same "any page" / "all pages" rule as retrieval scoring."""
+    if a.mode is not Mode.RAG:
+        return CitationChecks(retrieved_ok=None, cited_ok=None, citations_in_excerpts=None)
+    given = {p for c in a.retrieved for p in c.pages}
+    cited = set(a.cited_pages)
+    in_excerpts = cited <= given
+    if q.type is QuestionType.UNANSWERABLE:
+        return CitationChecks(
+            retrieved_ok=None, cited_ok=not cited, citations_in_excerpts=in_excerpts
+        )
+    needed = {s.page for s in q.sources}
+    if q.type is QuestionType.MULTI_HOP:
+        return CitationChecks(
+            retrieved_ok=needed <= given,
+            cited_ok=needed <= cited,
+            citations_in_excerpts=in_excerpts,
+        )
+    return CitationChecks(
+        retrieved_ok=bool(needed & given),
+        cited_ok=bool(needed & cited),
+        citations_in_excerpts=in_excerpts,
+    )
 
 
 def apply_rules(q: EvalQuestion, o: JudgeOutput) -> Verdict:
@@ -174,6 +210,7 @@ def judge_batch(llm: LLM, pairs: Sequence[tuple[EvalQuestion, AnswerRecord]]) ->
             reason=by_id[q.id].reason,
             answer_latency_s=a.latency_s,
             answer_tokens=a.output_tokens + a.thinking_tokens,
+            **check_citations(q, a).model_dump(),
         )
         for q, a in pairs
     ]

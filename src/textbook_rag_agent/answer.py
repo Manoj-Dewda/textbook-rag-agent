@@ -1,20 +1,24 @@
 """Answering questions.
 
-Phase 1 has one mode, closed-book: the model gets the question but no
-textbook text. Phase 2 adds a mode with retrieved pages. Both modes share the
-same instructions, so the retrieved text is the only thing that changes
-between them, and any difference in score is caused by retrieval.
+Two modes:
+- closed_book: the model gets only the question (phase 1 baseline).
+- rag: the model also gets the top-k retrieved chunks, labelled with printed
+  page numbers, and must return the pages it used (structured output).
+Both modes use the same system prompt, so the retrieved text is the only
+thing that changes between them.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from enum import StrEnum
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ValidationError
 
+from textbook_rag_agent.book import Book
 from textbook_rag_agent.evalset import EvalQuestion
+from textbook_rag_agent.index import Hit
 from textbook_rag_agent.llm import LLM, LLMError, QuotaExhausted
 from textbook_rag_agent.results import append_record, read_records
 
@@ -38,6 +42,7 @@ class MixedRunError(RuntimeError):
 
 class Mode(StrEnum):
     CLOSED_BOOK = "closed_book"
+    RAG = "rag"
 
 
 class AnswerRecord(BaseModel):
@@ -50,6 +55,18 @@ class AnswerRecord(BaseModel):
     input_tokens: int
     output_tokens: int
     thinking_tokens: int
+    # RAG only. All page numbers here are PDF pages (see data/README.md).
+    retrieved: list[RetrievedChunk] = []
+    cited_pages: list[int] = []
+
+
+class RetrievedChunk(BaseModel):
+    chunk_id: str
+    pages: list[int]
+    score: float
+
+
+AnswerRecord.model_rebuild()
 
 
 def answer_closed_book(llm: LLM, q: EvalQuestion) -> AnswerRecord:
@@ -67,13 +84,84 @@ def answer_closed_book(llm: LLM, q: EvalQuestion) -> AnswerRecord:
     )
 
 
+# ------------------------------------------------------------------- RAG
+
+
+class RagOutput(BaseModel):
+    """What the model must return in RAG mode (structured output)."""
+
+    answer: str = Field(description="The answer for the student.")
+    cited_pages: list[int] = Field(
+        description="The page numbers of the excerpts the answer is based on. "
+        "Empty if the excerpts don't contain the answer."
+    )
+
+
+RAG_PROMPT = """Textbook excerpts. Each starts with its page number in the printed book:
+
+{excerpts}
+
+Answer the question using only these excerpts, following your rules. List in
+cited_pages the page numbers of the excerpts your answer is based on. If the
+excerpts don't contain the answer, say the textbook doesn't give this
+information, and leave cited_pages empty.
+
+Question: {question}
+"""
+
+
+def _page_label(pages: Sequence[int], book: Book) -> str:
+    printed = [book.printed_page(p) for p in pages]
+    return f"p. {printed[0]}" if len(printed) == 1 else f"pp. {printed[0]}-{printed[-1]}"
+
+
+def format_excerpts(hits: Sequence[Hit], book: Book) -> str:
+    return "\n\n".join(f"[{_page_label(h.chunk.pages, book)}] {h.chunk.text}" for h in hits)
+
+
+def answer_rag(
+    llm: LLM, q: EvalQuestion, search: Callable[[str, int], list[Hit]], book: Book, k: int = 5
+) -> AnswerRecord:
+    hits = search(q.question, k)
+    prompt = RAG_PROMPT.format(excerpts=format_excerpts(hits, book), question=q.question)
+    r = llm.generate(system=ANSWER_SYSTEM, prompt=prompt, json_schema=RagOutput.model_json_schema())
+    try:
+        out = RagOutput.model_validate_json(r.text)
+    except ValidationError as e:
+        raise LLMError(f"answer for {q.id} was not valid JSON: {e}") from e
+    return AnswerRecord(
+        id=q.id,
+        mode=Mode.RAG,
+        model=r.model,
+        question=q.question,
+        answer=out.answer.strip(),
+        latency_s=r.latency_s,
+        input_tokens=r.input_tokens,
+        output_tokens=r.output_tokens,
+        thinking_tokens=r.thinking_tokens,
+        retrieved=[
+            RetrievedChunk(chunk_id=h.chunk.id, pages=list(h.chunk.pages), score=round(h.score, 4))
+            for h in hits
+        ],
+        # The model cites printed pages; store PDF pages, like everything else.
+        cited_pages=sorted({p + book.page_offset for p in out.cited_pages}),
+    )
+
+
+# ---------------------------------------------------------------- runner
+
+
 def run_answers(
-    llm: LLM, questions: Iterable[EvalQuestion], out: Path, log=print
+    llm: LLM,
+    questions: Iterable[EvalQuestion],
+    out: Path,
+    log=print,
+    answer: Callable[[LLM, EvalQuestion], AnswerRecord] = answer_closed_book,
 ) -> tuple[int, int]:
     """Answer every question not already in `out`. Returns (answered, failed).
 
     One failure doesn't stop the run: it's logged and skipped, and the next
-    run retries it.
+    run retries it. A used-up daily quota stops the run.
     """
     saved = list(read_records(out, AnswerRecord))
     other = {r.model for r in saved} - {llm.model}
@@ -89,7 +177,7 @@ def run_answers(
         if q.id in done:
             continue
         try:
-            rec = answer_closed_book(llm, q)
+            rec = answer(llm, q)
         except QuotaExhausted as e:
             failed += 1
             log(f"  STOPPED at {q.id}: {e}. Run the same command again after the reset.")

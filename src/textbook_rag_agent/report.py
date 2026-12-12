@@ -38,6 +38,43 @@ class Summary(BaseModel):
     latency_p50_s: float
     latency_p95_s: float
     answer_tokens_total: int
+    citations: CitationStats | None = None
+
+
+class CitationStats(BaseModel):
+    n_answerable: int
+    retrieved_ok: int  # needed pages were in the excerpts
+    cited_ok: int  # cited the right pages
+    n_unanswerable: int
+    unanswerable_no_citation: int
+    citations_in_excerpts: int  # of all questions
+    n: int
+    # Answerable questions not answered correctly, split by cause:
+    missed_by_search: int  # the needed pages weren't in the excerpts
+    missed_by_model: int  # they were, but the answer was still wrong
+
+
+Summary.model_rebuild()
+
+
+def _citation_stats(js: Sequence[Judgement]) -> CitationStats | None:
+    rag = [j for j in js if j.cited_ok is not None]
+    if not rag:
+        return None
+    ans = [j for j in rag if j.type is not QuestionType.UNANSWERABLE]
+    unans = [j for j in rag if j.type is QuestionType.UNANSWERABLE]
+    wrong = [j for j in ans if j.verdict is not Verdict.CORRECT]
+    return CitationStats(
+        n_answerable=len(ans),
+        retrieved_ok=sum(bool(j.retrieved_ok) for j in ans),
+        cited_ok=sum(bool(j.cited_ok) for j in ans),
+        n_unanswerable=len(unans),
+        unanswerable_no_citation=sum(bool(j.cited_ok) for j in unans),
+        citations_in_excerpts=sum(bool(j.citations_in_excerpts) for j in rag),
+        n=len(rag),
+        missed_by_search=sum(not j.retrieved_ok for j in wrong),
+        missed_by_model=sum(bool(j.retrieved_ok) for j in wrong),
+    )
 
 
 def _stats(js: Sequence[Judgement]) -> GroupStats:
@@ -78,6 +115,7 @@ def summarize(run: str, js: Sequence[Judgement]) -> Summary:
         latency_p50_s=round(statistics.median(lat), 2) if lat else 0.0,
         latency_p95_s=_percentile(lat, 0.95),
         answer_tokens_total=sum(j.answer_tokens for j in js),
+        citations=_citation_stats(js),
     )
 
 
@@ -111,8 +149,27 @@ def to_markdown(s: Summary) -> str:
         f"**{s.declined_answerable}/{s.n - s.n_unanswerable}**",
         f"- Answer latency: median {s.latency_p50_s}s, p95 {s.latency_p95_s}s",
         f"- Answer tokens (output + thinking), all questions: {s.answer_tokens_total:,}",
+        *_citation_lines(s.citations),
         "",
         "With 40 questions, one question is 2.5 points: differences of a few "
         "points between runs are noise, not progress.",
     ]
     return "\n".join(lines) + "\n"
+
+
+def _citation_lines(c: CitationStats | None) -> list[str]:
+    if c is None:
+        return []
+    return [
+        "",
+        "## Retrieval and citations (checked in code)",
+        "",
+        f"- Needed pages were in the excerpts: **{c.retrieved_ok}/{c.n_answerable}**",
+        f"- Cited the right pages: **{c.cited_ok}/{c.n_answerable}** (multi-hop: all needed pages)",
+        f"- Unanswerable questions answered with no citation: "
+        f"**{c.unanswerable_no_citation}/{c.n_unanswerable}**",
+        f"- Every cited page was one of the excerpts: **{c.citations_in_excerpts}/{c.n}**",
+        f"- Answerable questions not fully correct: {c.missed_by_search + c.missed_by_model} "
+        f"({c.missed_by_search} search missed the page, {c.missed_by_model} the model "
+        "had the page but still missed)",
+    ]
