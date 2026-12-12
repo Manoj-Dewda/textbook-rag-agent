@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import threading
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -36,6 +37,46 @@ class LLMError(RuntimeError):
 class QuotaExhausted(LLMError):
     """A daily (or other long) quota is used up. Retrying soon is pointless:
     callers stop the whole run and resume it after the reset."""
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """A tool the model may call: name, what it does, JSON schema of its arguments."""
+
+    name: str
+    description: str
+    parameters: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    name: str
+    args: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ChatTurn:
+    """One model turn in a tool-calling conversation."""
+
+    tool_calls: tuple[ToolCall, ...]
+    text: str
+    latency_s: float
+    input_tokens: int
+    output_tokens: int
+    thinking_tokens: int
+
+
+class ChatSession(Protocol):
+    def send(
+        self,
+        *,
+        text: str | None = None,
+        tool_results: Sequence[tuple[str, dict[str, Any]]] = (),
+        only_tool: str | None = None,
+    ) -> ChatTurn:
+        """Add a user message and/or results of the last turn's tool calls,
+        then get the model's next turn. `only_tool` forces that one tool."""
+        ...
 
 
 # Retry waits longer than this are treated as "quota exhausted", not "slow down".
@@ -121,15 +162,9 @@ class GeminiLLM:
                 time.sleep(wait)
             self._last_call = time.monotonic()
 
-    def generate(
-        self, *, system: str, prompt: str, json_schema: dict[str, Any] | None = None
-    ) -> LLMResult:
-        config = types.GenerateContentConfig(system_instruction=system)
-        if json_schema is not None:
-            # Structured output: the model must return JSON matching the schema.
-            config.response_mime_type = "application/json"
-            config.response_json_schema = json_schema
-
+    def _call(self, contents: Any, config: types.GenerateContentConfig) -> tuple[Any, float]:
+        """One request, with our handling of rate limits and dropped
+        connections. Returns (response, latency in seconds)."""
         network_failures = 0
         attempt = 0
         while True:
@@ -137,9 +172,9 @@ class GeminiLLM:
             start = time.perf_counter()
             try:
                 r = self._client.models.generate_content(
-                    model=self.model, contents=prompt, config=config
+                    model=self.model, contents=contents, config=config
                 )
-                break
+                return r, round(time.perf_counter() - start, 3)
             except errors.APIError as e:
                 msg = str(e.message or "")
                 if e.code != 429:
@@ -158,18 +193,93 @@ class GeminiLLM:
                     time.sleep(2.0 * network_failures)
                     continue
                 raise LLMError(f"{self.model}: {type(e).__name__}: {e}") from e
-        latency = time.perf_counter() - start
 
+    def generate(
+        self, *, system: str, prompt: str, json_schema: dict[str, Any] | None = None
+    ) -> LLMResult:
+        config = types.GenerateContentConfig(system_instruction=system)
+        if json_schema is not None:
+            # Structured output: the model must return JSON matching the schema.
+            config.response_mime_type = "application/json"
+            config.response_json_schema = json_schema
+        r, latency = self._call(prompt, config)
         text = r.text
         if not text or not text.strip():
             reason = r.candidates[0].finish_reason if r.candidates else "no candidates"
             raise LLMError(f"{self.model}: empty response (finish reason: {reason})")
-        u = r.usage_metadata
-        return LLMResult(
-            text=text.strip(),
-            model=self.model,
-            latency_s=round(latency, 3),
-            input_tokens=(u.prompt_token_count or 0) if u else 0,
-            output_tokens=(u.candidates_token_count or 0) if u else 0,
-            thinking_tokens=(u.thoughts_token_count or 0) if u else 0,
+        return LLMResult(text=text.strip(), model=self.model, latency_s=latency, **_usage(r))
+
+    def start_chat(self, *, system: str, tools: Sequence[ToolSpec]) -> GeminiChat:
+        return GeminiChat(self, system, tools)
+
+
+def _usage(r: Any) -> dict[str, int]:
+    u = r.usage_metadata
+    return {
+        "input_tokens": (u.prompt_token_count or 0) if u else 0,
+        "output_tokens": (u.candidates_token_count or 0) if u else 0,
+        "thinking_tokens": (u.thoughts_token_count or 0) if u else 0,
+    }
+
+
+class GeminiChat:
+    """A tool-calling conversation. We run the loop (the SDK's automatic
+    function calling is off); this class only keeps the history.
+
+    Model turns go back into the history exactly as received: Gemini attaches
+    "thought signatures" to them that must be returned unchanged.
+    """
+
+    def __init__(self, llm: GeminiLLM, system: str, tools: Sequence[ToolSpec]) -> None:
+        self._llm = llm
+        self._system = system
+        self._tools = [
+            types.Tool(
+                function_declarations=[
+                    types.FunctionDeclaration(
+                        name=t.name, description=t.description, parameters_json_schema=t.parameters
+                    )
+                    for t in tools
+                ]
+            )
+        ]
+        self._contents: list[types.Content] = []
+
+    def send(
+        self,
+        *,
+        text: str | None = None,
+        tool_results: Sequence[tuple[str, dict[str, Any]]] = (),
+        only_tool: str | None = None,
+    ) -> ChatTurn:
+        # Tool results go back under the "user" role: the Gemini API accepts
+        # only "user" and "model" (some SDK examples show "tool"; the API
+        # rejects it with HTTP 400). Results and text form one message.
+        parts = [types.Part.from_function_response(name=n, response=r) for n, r in tool_results]
+        if text is not None:
+            parts.append(types.Part.from_text(text=text))
+        if not parts:
+            raise ValueError("send() needs text or tool_results")
+        self._contents.append(types.Content(role="user", parts=parts))
+        config = types.GenerateContentConfig(
+            system_instruction=self._system,
+            tools=self._tools,
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            # ANY: every turn must be a tool call. The final answer is a tool
+            # too, so the model can't drift into unstructured text.
+            tool_config=types.ToolConfig(
+                function_calling_config=types.FunctionCallingConfig(
+                    mode="ANY", allowed_function_names=[only_tool] if only_tool else None
+                )
+            ),
         )
+        r, latency = self._llm._call(self._contents, config)
+        if not r.candidates or r.candidates[0].content is None:
+            raise LLMError(f"{self._llm.model}: empty response in chat")
+        self._contents.append(r.candidates[0].content)
+        calls = tuple(
+            ToolCall(name=fc.name or "", args=dict(fc.args or {}))
+            for fc in (r.function_calls or [])
+        )
+        text_out = "".join(p.text or "" for p in r.candidates[0].content.parts or [] if p.text)
+        return ChatTurn(tool_calls=calls, text=text_out, latency_s=latency, **_usage(r))

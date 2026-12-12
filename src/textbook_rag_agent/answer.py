@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -43,6 +44,7 @@ class MixedRunError(RuntimeError):
 class Mode(StrEnum):
     CLOSED_BOOK = "closed_book"
     RAG = "rag"
+    AGENT = "agent"
 
 
 class AnswerRecord(BaseModel):
@@ -58,12 +60,24 @@ class AnswerRecord(BaseModel):
     # RAG only. All page numbers here are PDF pages (see data/README.md).
     retrieved: list[RetrievedChunk] = []
     cited_pages: list[int] = []
+    # Agent only: the tool calls it made, and how many LLM requests it used.
+    steps: list[Step] = []
+    llm_calls: int = 1
 
 
 class RetrievedChunk(BaseModel):
     chunk_id: str
     pages: list[int]
     score: float
+
+
+class Step(BaseModel):
+    """One agent tool call, kept in the answer's trace."""
+
+    tool: str
+    args: dict[str, Any]
+    ok: bool
+    result: str  # shortened
 
 
 AnswerRecord.model_rebuild()

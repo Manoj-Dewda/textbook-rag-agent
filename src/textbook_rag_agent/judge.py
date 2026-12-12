@@ -108,7 +108,7 @@ class CitationChecks(BaseModel):
 def check_citations(q: EvalQuestion, a: AnswerRecord) -> CitationChecks:
     """Compare cited and retrieved pages with the pages the eval set says hold
     the answer. Same "any page" / "all pages" rule as retrieval scoring."""
-    if a.mode is not Mode.RAG:
+    if a.mode is Mode.CLOSED_BOOK:
         return CitationChecks(retrieved_ok=None, cited_ok=None, citations_in_excerpts=None)
     given = {p for c in a.retrieved for p in c.pages}
     cited = set(a.cited_pages)

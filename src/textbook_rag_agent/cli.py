@@ -60,13 +60,29 @@ def _answer(args) -> int:
     _, llm = _llm("answer_model")
     out = RESULTS / args.run / "answers.jsonl"
     retriever = None
-    if args.mode == "rag":
+    if args.mode in ("rag", "agent"):
         from textbook_rag_agent.index import Retriever
 
         cfg = _index_config(args.chunk_size, args.overlap, args.embedding_model)
         retriever = Retriever(cfg)
-        answer = partial(answer_rag, search=retriever.search, book=CONCEPTS_OF_BIOLOGY, k=args.k)
-        how = f"with top-{args.k} chunks from {cfg.name()}"
+        if args.mode == "agent":
+            from textbook_rag_agent.agent import pages_by_number, run_agent
+            from textbook_rag_agent.book import read_pages
+
+            answer = partial(
+                run_agent,
+                search=retriever.search,
+                book=CONCEPTS_OF_BIOLOGY,
+                pages=pages_by_number(read_pages(CONCEPTS_OF_BIOLOGY)),
+                k=args.k,
+                max_steps=args.max_steps,
+            )
+            how = f"as an agent (max {args.max_steps} steps, search {cfg.name()})"
+        else:
+            answer = partial(
+                answer_rag, search=retriever.search, book=CONCEPTS_OF_BIOLOGY, k=args.k
+            )
+            how = f"with top-{args.k} chunks from {cfg.name()}"
     else:
         answer = answer_closed_book
         how = "closed-book"
@@ -232,7 +248,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("answer", help="answer the eval questions")
     p.add_argument("--run", required=True, help="run name, e.g. baseline")
-    p.add_argument("--mode", choices=["closed-book", "rag"], default="closed-book")
+    p.add_argument("--mode", choices=["closed-book", "rag", "agent"], default="closed-book")
+    p.add_argument("--max-steps", type=int, default=6, help="agent: tool calls before forcing")
     p.add_argument("--k", type=int, default=5, help="rag: chunks given to the model")
     p.add_argument("--chunk-size", type=int, default=200, help="rag: index chunk size")
     p.add_argument("--overlap", type=int, default=50, help="rag: index chunk overlap")

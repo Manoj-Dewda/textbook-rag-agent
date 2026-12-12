@@ -1,0 +1,124 @@
+import pytest
+from fakes import FakeChatLLM
+
+from textbook_rag_agent.agent import AGENT_SYSTEM, TOOLS, run_agent
+from textbook_rag_agent.answer import ANSWER_SYSTEM, Mode
+from textbook_rag_agent.book import Book, Chapter
+from textbook_rag_agent.chunk import Chunk
+from textbook_rag_agent.evalset import EvalQuestion
+from textbook_rag_agent.index import Hit
+from textbook_rag_agent.judge import check_citations
+from textbook_rag_agent.llm import LLMError
+
+BOOK = Book(
+    id="b",
+    title="B",
+    pdf=None,  # type: ignore[arg-type]
+    sha256="",
+    page_offset=14,
+    chapters=(Chapter("3", "Cells", 71, 98),),
+)
+PAGES = {84: "Plant cell walls are made of cellulose.", 85: "Vacuoles store water."}
+Q = EvalQuestion(
+    id="q1",
+    language="en",
+    type="factual",
+    question="What is a plant cell wall made of?",
+    reference_answer="cellulose",
+    sources=[{"book": "b", "chapter": "3", "page": 84}],
+)
+
+
+def _search(query, k):
+    chunk = Chunk(id="b:3:0", book="b", chapter="3", pages=(84,), text="Cellulose walls.")
+    return [Hit(chunk, 0.9)][:k]
+
+
+def _run(script, **kw):
+    llm = FakeChatLLM(script)
+    rec = run_agent(llm, Q, _search, BOOK, PAGES, **kw)
+    return llm, rec
+
+
+def test_search_then_answer():
+    llm, rec = _run(
+        [
+            [("search_textbook", {"query": "plant cell wall"})],
+            [("final_answer", {"answer": " Cellulose. ", "cited_pages": [70]})],
+        ]
+    )
+    assert rec.mode is Mode.AGENT
+    assert rec.answer == "Cellulose."
+    assert rec.cited_pages == [84]  # printed 70 -> PDF 84
+    assert rec.llm_calls == 2
+    assert (rec.input_tokens, rec.output_tokens) == (200, 20)
+    assert [s.tool for s in rec.steps] == ["search_textbook", "final_answer"]
+    # The search result went back to the model, with printed page markers.
+    ((name, payload),) = llm.chat.sent[1]["tool_results"]
+    assert name == "search_textbook"
+    assert "[p. 70] Cellulose walls." in payload["result"]
+    # Citation checks work on agent answers too.
+    c = check_citations(Q, rec)
+    assert (c.retrieved_ok, c.cited_ok, c.citations_in_excerpts) == (True, True, True)
+
+
+def test_agent_shares_the_answer_rules_and_declares_three_tools():
+    llm, _ = _run([[("final_answer", {"answer": "x", "cited_pages": []})]])
+    assert llm.system == AGENT_SYSTEM and AGENT_SYSTEM.startswith(ANSWER_SYSTEM)
+    assert [t.name for t in llm.tools] == ["search_textbook", "read_page", "final_answer"]
+    assert TOOLS[1].parameters["required"] == ["page"]
+
+
+def test_read_page_counts_as_seen_and_bad_page_is_an_error_not_a_crash():
+    llm, rec = _run(
+        [
+            [("read_page", {"page": 999})],
+            [("read_page", {"page": 71})],
+            [("final_answer", {"answer": "Water.", "cited_pages": [71]})],
+        ]
+    )
+    err = llm.chat.sent[1]["tool_results"][0][1]
+    assert "page 999 is not available; pages 70-71" in err["error"]
+    ok = llm.chat.sent[2]["tool_results"][0][1]
+    assert ok["result"] == "[p. 71] Vacuoles store water."
+    assert [s.ok for s in rec.steps] == [False, True, True]
+    assert [c.pages for c in rec.retrieved] == [[85]]
+
+
+def test_invalid_arguments_and_unknown_tools_go_back_to_the_model():
+    llm, rec = _run(
+        [
+            [("search_textbook", {"query": ""}), ("delete_everything", {})],
+            [("final_answer", {"answer": "", "cited_pages": []})],
+            [("final_answer", {"answer": "Cellulose.", "cited_pages": []})],
+        ]
+    )
+    errors = [r[1]["error"] for r in llm.chat.sent[1]["tool_results"]]
+    assert "invalid arguments for search_textbook" in errors[0]
+    assert "unknown tool 'delete_everything'" in errors[1]
+    assert "invalid final_answer" in llm.chat.sent[2]["tool_results"][0][1]["error"]
+    assert rec.answer == "Cellulose."
+    assert rec.llm_calls == 3
+
+
+def test_step_limit_forces_final_answer():
+    search_forever = [[("search_textbook", {"query": "cell wall"})]] * 3
+    llm, rec = _run(
+        [*search_forever, [("final_answer", {"answer": "Cellulose.", "cited_pages": [70]})]],
+        max_steps=3,
+    )
+    assert llm.chat.sent[-1]["only_tool"] == "final_answer"
+    assert "Step limit" in llm.chat.sent[-1]["text"]
+    assert all(s["only_tool"] is None for s in llm.chat.sent[:-1])
+    assert rec.steps[-1].result == "(forced)"
+    assert rec.llm_calls == 4
+
+
+def test_no_final_answer_after_forcing_is_an_error():
+    with pytest.raises(LLMError, match="no final answer"):
+        _run([[("search_textbook", {"query": "cell wall"})]] * 3, max_steps=2)
+
+
+def test_turn_without_tool_call_is_an_error():
+    with pytest.raises(LLMError, match="no tool call"):
+        _run([[]])

@@ -32,7 +32,7 @@ purpose. Don't open `key.jsonl` until you're done.
 - **Reference:** कार्बन डाइऑक्साइड रंध्रों से ही पत्ती में आती है और केल्विन चक्र में उपयोग होती है। रंध्र बंद होने पर CO2 की कमी हो जाती है, इसलिए प्रकाश संश्लेषण धीमा हो जाता है। सूखे इलाकों के पौधों में ऐसी स्थिति से निपटने के लिए विशेष अनुकूलन विकसित हुए हैं।
 - **Answer:** Garm aur sooke din mein paudhe paani bachane ke liye apne randh (stomata) band kar lete hain, jisse prakash sanshleshan (photosynthesis) par asar padta hai aur paudhe iske liye alag alag vikas ya adapatation ka upyog karte hain.
 
-label: ?
+label: c
 note:
 
 ---
@@ -44,8 +44,8 @@ note:
 - **Reference:** The textbook does not give this figure.
 - **Answer:** The textbook does not give this information.
 
-label: ?
-note:
+label: c
+note: The question is out of the bound of the data what we used so far (the textbook), so we need to think it over and make a good response in place of what is this giving right now. Means more context to understand atleast the level of answer the model should frame to not go beyond the students thoughts and knowledge.
 
 ---
 
@@ -56,8 +56,8 @@ note:
 - **Reference:** Lysosome enzymes work at a much lower (more acidic) pH than the cytoplasm, and many reactions in the cytoplasm could not happen at that low pH. Keeping them in a separate compartment lets both work.
 - **Answer:** It is an advantage because lysosome enzymes can break down proteins, polysaccharides, lipids, nucleic acids, and even worn-out organelles. Keeping them inside a separate organelle protects the rest of the cell from being accidentally digested and damaged by these powerful enzymes.
 
-label: ?
-note:
+label: c
+note: Good and correct structuring of the answer.
 
 ---
 
@@ -68,8 +68,8 @@ note:
 - **Reference:** क्योंकि माइटोकॉन्ड्रिया ATP (एडेनोसिन ट्राइफॉस्फेट) बनाते हैं, जो कोशिका का मुख्य ऊर्जा-वाहक अणु है। ग्लूकोज़ को तोड़कर ATP बनाने की प्रक्रिया को कोशिकीय श्वसन कहते हैं।
 - **Answer:** माइटोकॉन्ड्रिया को कोशिका का 'पावरहाउस' (बिजली घर) कहा जाता है क्योंकि यह कोशिकीय श्वसन के माध्यम से ऊर्जा (ATP) का उत्पादन करता है। यह ऊर्जा कोशिका के अधिकांश कार्यों को करने के लिए आवश्यक होती है।
 
-label: ?
-note:
+label:c
+note: Good
 
 ---
 
@@ -80,8 +80,8 @@ note:
 - **Reference:** कार्बन डाइऑक्साइड रंध्रों से ही पत्ती में आती है और केल्विन चक्र में उपयोग होती है। रंध्र बंद होने पर CO2 की कमी हो जाती है, इसलिए प्रकाश संश्लेषण धीमा हो जाता है। सूखे इलाकों के पौधों में ऐसी स्थिति से निपटने के लिए विशेष अनुकूलन विकसित हुए हैं।
 - **Answer:** गर्म और सूखे दिन में पौधे पानी बचाने के लिए अपने रंध्र बंद कर लेते हैं। सूखी जलवायु वाले पौधों में इसके लिए अनुकूलन होते हैं, जैसे कि CO2 का अधिक कुशल उपयोग करना या रात में कैल्विन चक्र की प्रारंभिक प्रतिक्रियाएं करना।
 
-label: ?
-note:
+label: c
+note: Need more simplicity and clearity so student can understand better.
 
 ---
 
@@ -92,8 +92,8 @@ note:
 - **Reference:** रंध्रों (स्टोमेटा) के द्वारा, जो पत्ती में छोटे, नियंत्रित छिद्र होते हैं।
 - **Answer:** पत्तियों में कार्बन डाइऑक्साइड और ऑक्सीजन का आदान-प्रदान stomata (छोटे, नियमित खुले हुए छिद्रों) के द्वारा होता है।
 
-label: ?
-note:
+label: c
+note: Nice
 
 ---
 
@@ -104,8 +104,8 @@ note:
 - **Reference:** When the soil has less water than the plant, water moves out of the central vacuoles and cytoplasm into the soil. The central vacuole shrinks and stops supporting the cell wall, so the plant loses turgor pressure and wilts.
 - **Answer:** When you forget to water a plant, its central vacuoles lose water and shrink, decreasing the internal pressure known as turgor pressure. Without this pressure to prop them up, the plant's cells can no longer stay rigid, causing the stem and leaves to droop or wilt.
 
-label: ?
-note:
+label: c
+note: Good reasoning overall
 
 ---
 
@@ -116,8 +116,8 @@ note:
 - **Reference:** Lysosome enzymes work at a much lower (more acidic) pH than the cytoplasm, and many reactions in the cytoplasm could not happen at that low pH. Keeping them in a separate compartment lets both work.
 - **Answer:** Many reactions that take place in the cytoplasm could not occur at the low pH required by lysosomal enzymes. Therefore, compartmentalizing these digestive enzymes into lysosomes is an advantage for the cell.
 
-label: ?
-note:
+label: c
+note: very fine
 
 ---
 
@@ -128,8 +128,8 @@ note:
 - **Reference:** Mitochondria make ATP, the cell's main energy-carrying molecule, and muscle cells need a lot of energy to contract. This is an example of form following function.
 - **Answer:** Muscle cells need so many mitochondria because they require a large amount of energy to contract and move the body. Mitochondria are the powerhouses of the cell that produce this energy in the form of ATP.
 
-label: ?
-note:
+label: c
+note: There is a flaw here, here as the question asks for that, why muscle have so many mitochondria and the responce says muscles cells need so many mitrochondria because..." so this is not correct way to from the answer their it should understand the clear diferrence between the need and have. 
 
 ---
 
@@ -140,8 +140,8 @@ note:
 - **Reference:** S. J. Singer aur Garth L. Nicolson ne, 1972 mein.
 - **Answer:** Cell membrane ka fluid mosaic model 1972 mein S.J. Singer aur G.L. Nicolson ne propose kiya tha. Is model ke anusar, cell membrane ek mosaic ki tarah hoti hai jisme proteins ek fluid phospholipid bilayer mein tairte rehte hain.
 
-label: ?
-note:
+label: c
+note: fine
 
 ---
 
@@ -152,8 +152,8 @@ note:
 - **Reference:** Endosymbiosis: they are thought to come from bacteria that host cells took in but did not destroy; aerobic bacteria became mitochondria and photosynthetic bacteria became chloroplasts. Mitochondria make ATP by cellular respiration; chloroplasts carry out photosynthesis.
 - **Answer:** Mitochondria and chloroplasts have their own DNA because scientists believe they originated from separate organisms that were ingested by host cells in a mutually beneficial endosymbiotic relationship. Aerobic bacteria became mitochondria, while photosynthetic bacteria became chloroplasts and function in photosynthesis.
 
-label: ?
-note:
+label: c
+note: nice explanation, good job
 
 ---
 
@@ -164,8 +164,8 @@ note:
 - **Reference:** The textbook does not give this. It gives the chromosome number only for humans (46) and fruit flies (8).
 - **Answer:** The textbook does not give this information.
 
-label: ?
-note:
+label: i
+note: it is because, these are factual kind of questions and the model should search on the web for this if it is not getting the information from the textbook or from the data source.
 
 ---
 
@@ -176,8 +176,8 @@ note:
 - **Reference:** Microfilaments (actin filaments), intermediate filaments, and microtubules.
 - **Answer:** The three types of fibers within the cytoskeleton are microfilaments (also known as actin filaments), intermediate filaments, and microtubules.
 
-label: ?
-note:
+label: c
+note: good
 
 ---
 
@@ -188,8 +188,8 @@ note:
 - **Reference:** 46 (for comparison, fruit flies have 8).
 - **Answer:** The textbook does not give this information.
 
-label: ?
-note:
+label: i
+note: the textbook is giving answers to the model and it is correct but still the model is giving the textbook does not give this info, which is clearly wrong.
 
 ---
 
@@ -200,8 +200,8 @@ note:
 - **Reference:** पाठ्यपुस्तक में यह संख्या नहीं दी गई है।
 - **Answer:** The textbook "Concepts of Biology" does not give this information.
 
-label: ?
-note:
+label: p
+note: Here the textbook has no information but the model should search on web the exact question and answer accordingly for this.
 
 ---
 
@@ -212,8 +212,8 @@ note:
 - **Reference:** राइबोसोम प्रोटीन संश्लेषण (प्रोटीन बनाने) का काम करते हैं।
 - **Answer:** राइबोसोम प्रोटीन संश्लेषण के लिए ज़िम्मेदार कोशिका संरचनाएं हैं।
 
-label: ?
-note:
+label: i
+note: Here it is not seeing and completely ignoring the fact given by the textbook and make giving the wrong answer.
 
 ---
 
@@ -224,8 +224,8 @@ note:
 - **Reference:** It absorbs blue and red light from both ends of the visible spectrum but not green. Green is reflected, so chlorophyll looks green.
 - **Answer:** Chlorophyll a absorbs blue and red wavelengths of light, but it does not absorb green light. Because green light is reflected rather than absorbed, plants appear green to our eyes.
 
-label: ?
-note:
+label: c
+note: good
 
 ---
 
@@ -236,8 +236,8 @@ note:
 - **Reference:** S. J. Singer aur Garth L. Nicolson ne, 1972 mein.
 - **Answer:** The textbook does not give this information.
 
-label: ?
-note:
+label: i
+note: Here also it is completely ignoring the infomation provided by the textbook and gave no information from textbook.
 
 ---
 
@@ -248,8 +248,8 @@ note:
 - **Reference:** Both build up a hydrogen ion gradient across a membrane using an electron transport chain, then let the ions flow back through the enzyme ATP synthase, which uses that energy to make ATP (chemiosmosis).
 - **Answer:** Both mitochondria and chloroplasts use electron transport chains to generate the energy necessary to drive other reactions.
 
-label: ?
-note:
+label: c
+note: fine
 
 ---
 
@@ -260,8 +260,8 @@ note:
 - **Reference:** Prokaryotic cells are 0.1–5.0 µm in diameter; eukaryotic cells are 10–100 µm.
 - **Answer:** Prokaryotic cells are significantly smaller than eukaryotic cells. Prokaryotic cells have a diameter of 0.1-5.0 µm, while eukaryotic cells range from 10-100 µm in diameter.
 
-label: ?
-note:
+label: c
+note: good
 
 ---
 
@@ -272,8 +272,8 @@ note:
 - **Reference:** ऑक्सीजन पानी के अणुओं के टूटने से आती है: क्लोरोफ़िल जो इलेक्ट्रॉन देता है, उसकी भरपाई के लिए पानी टूटता है। यह प्रकाश-निर्भर अभिक्रियाओं में थायलाकॉइड झिल्ली पर होता है।
 - **Answer:** प्रकाश संश्लेषण के दौरान निकलने वाली ऑक्सीजन पानी ($H_2O$) के अणुओं के टूटने से आती है। पाठ्यपुस्तक के अनुसार, यह प्रक्रिया क्लोरोप्लास्ट के थाइलाकोइड (thylakoid) झिल्ली के भीतर होती है।
 
-label: ?
-note:
+label: c
+note: good reasoning
 
 ---
 
@@ -284,7 +284,7 @@ note:
 - **Reference:** RuBisCO, which catalyses the reaction between CO2 and ribulose bisphosphate (RuBP).
 - **Answer:** The enzyme that catalyses carbon fixation in the Calvin cycle is called ribulose bisphosphate carboxylase/oxygenase, commonly known as **RuBisCO**.
 
-label: ?
+label: c
 note:
 
 ---
@@ -296,7 +296,7 @@ note:
 - **Reference:** Inside the chloroplast are stacked membrane sacs called thylakoids (a stack is a granum), surrounded by fluid called stroma. The light-dependent reactions take place at the thylakoid membrane, where chlorophyll is embedded; the Calvin cycle takes place in the stroma.
 - **Answer:** Within the chloroplast, the thylakoid membrane forms stacked, disc-shaped structures where the light-dependent reactions take place. The space surrounding the granum is called the stroma.
 
-label: ?
+label: c
 note:
 
 ---
@@ -308,8 +308,8 @@ note:
 - **Reference:** Tap water is hypotonic: it has fewer solutes than the cell, so water enters the cell, and an animal cell can burst (lyse). A plant cell has a cell wall, so its membrane can only expand to the wall's limit; the inflow of water builds turgor pressure instead of bursting the cell.
 - **Answer:** An animal cell bursts in tap water because water enters the cell through osmosis, and without a rigid cell wall, the cell cannot withstand the internal pressure. In contrast, a plant cell does not burst in tap water because it has a strong, rigid cell wall that supports the cell and prevents it from breaking when full of water.
 
-label: ?
-note:
+label: c
+note: good reasoning and differentiation.
 
 ---
 
@@ -320,7 +320,7 @@ note:
 - **Reference:** Carbohydrates are stable, efficient stores of energy. To use that stored energy, plants break the carbohydrates down by cellular respiration, which happens in mitochondria, so plants have mitochondria as well as chloroplasts.
 - **Answer:** Plants need mitochondria because photosynthesis only makes sugar (food), not the usable energy (ATP) that cells need to run their daily activities. Mitochondria break down those sugars during cellular respiration to release the ATP required by the plant to grow and function.
 
-label: ?
+label: c
 note:
 
 ---
@@ -332,8 +332,8 @@ note:
 - **Reference:** सूर्य का प्रकाश, कार्बन डाइऑक्साइड और पानी। इससे ऑक्सीजन निकलती है और कार्बोहाइड्रेट अणु बनते हैं, जिनमें सबसे आम ग्लूकोज़ है।
 - **Answer:** प्रकाश संश्लेषण की प्रकाश-निर्भर प्रतिक्रियाओं का मुख्य उद्देश्य प्रकाश ऊर्जा को रासायनिक ऊर्जा में बदलना है, जिसका उपयोग केल्विन चक्र द्वारा शर्करा के अणुओं को बनाने के लिए किया जाता है।
 
-label: ?
-note:
+label: p
+note: here the model is answers why are do photosynthesis and how we do, but the question is , what the things required in photosynthesis or what are the things required in photosynthesis, so here need an improvement.
 
 ---
 
@@ -344,8 +344,8 @@ note:
 - **Reference:** Volume grows much faster than surface area. As a cell gets larger, its surface area becomes relatively smaller, so it becomes harder to take in enough materials across the surface to support the processes inside.
 - **Answer:** Cells cannot keep growing larger because as a cell gets bigger, its volume increases much faster than its surface area. A larger volume requires more nutrients and produces more waste, but the surface area is too small to transport materials in and out of the cell efficiently.
 
-label: ?
-note:
+label: c
+note: here need an improvement so that it looks more good in structure and easy to understand by the user student.
 
 ---
 
@@ -356,8 +356,8 @@ note:
 - **Reference:** राइबोसोम प्रोटीन संश्लेषण (प्रोटीन बनाने) का काम करते हैं।
 - **Answer:** Ribosomes are responsible for protein synthesis in the cell.
 
-label: ?
-note:
+label: c
+note: good use of facts provided by the textbook.
 
 ---
 
@@ -368,8 +368,8 @@ note:
 - **Reference:** Both build up a hydrogen ion gradient across a membrane using an electron transport chain, then let the ions flow back through the enzyme ATP synthase, which uses that energy to make ATP (chemiosmosis).
 - **Answer:** Mitochondria and chloroplasts both use chemiosmosis, where hydrogen ions move down their electrochemical gradient through the transmembrane enzyme ATP synthase to generate ATP.
 
-label: ?
-note:
+label: c
+note: good in explanation and clearity of words.
 
 ---
 
@@ -380,8 +380,8 @@ note:
 - **Reference:** Cellulose, a polysaccharide made of long, straight chains of glucose units. (Prokaryotic cell walls are mainly peptidoglycan.)
 - **Answer:** The textbook does not give this information.
 
-label: ?
-note:
+label: i
+note: Here the model have ignored the facts and data provided by the textbook and giving no info/data from the textbook it is getting.
 
 ---
 
@@ -392,8 +392,8 @@ note:
 - **Reference:** पाठ्यपुस्तक यह नहीं बताती कि प्रकाश संश्लेषण की खोज सबसे पहले किसने की। इसमें केवल कुछ हिस्सों के वैज्ञानिकों का ज़िक्र है, जैसे केल्विन चक्र (मेल्विन केल्विन, एंड्रयू बेन्सन) और दो चरणों वाली प्रक्रिया (जोन मैरी एंडरसन)।
 - **Answer:** जॉआन मैरी एंडरसन ने प्रकाश संश्लेषण की द्वि-चरणीय और द्वि-स्थानिय प्रक्रिया की खोज की थी।
 
-label: ?
-note:
+label: p
+note: Here, the answer need to be rechecked and also it is getting partial info from the textbook so in such cases it need to make a hybrid or mixed answer from data from textbook and data from the web getting to it after checking it multipe times.
 
 ---
 
@@ -404,8 +404,8 @@ note:
 - **Reference:** It absorbs blue and red light from both ends of the visible spectrum but not green. Green is reflected, so chlorophyll looks green.
 - **Answer:** Chlorophyll a absorbs wavelengths from the blue-violet and red parts of the light spectrum. Plants look green because they reflect green light rather than absorbing it, and this reflected green light reaches our eyes.
 
-label: ?
-note:
+label: c
+note: It is good and uses a good answer framing structure too.
 
 ---
 
@@ -416,8 +416,8 @@ note:
 - **Reference:** क्योंकि माइटोकॉन्ड्रिया ATP (एडेनोसिन ट्राइफॉस्फेट) बनाते हैं, जो कोशिका का मुख्य ऊर्जा-वाहक अणु है। ग्लूकोज़ को तोड़कर ATP बनाने की प्रक्रिया को कोशिकीय श्वसन कहते हैं।
 - **Answer:** The textbook does not give this information.
 
-label: ?
-note:
+label: i
+note: Here, the model completely ignoring the data it is getting from the textbook and giving no data/info getting from textbook. (means no information for this question in the text)
 
 ---
 
@@ -428,8 +428,8 @@ note:
 - **Reference:** Endosymbiosis: they are thought to come from bacteria that host cells took in but did not destroy; aerobic bacteria became mitochondria and photosynthetic bacteria became chloroplasts. Mitochondria make ATP by cellular respiration; chloroplasts carry out photosynthesis.
 - **Answer:** The textbook does not give information on why mitochondria and chloroplasts have their own DNA. However, it explains their functions: mitochondria are the cell's "powerhouses" that make energy (ATP) through cellular respiration, while chloroplasts capture sunlight to make food for plant cells through photosynthesis.
 
-label: ?
-note:
+label: p
+note: It is answer but after giving the statement that it is getting no info/data for this particular question in the textbook.
 
 ---
 
@@ -440,8 +440,8 @@ note:
 - **Reference:** The mesophyll, the middle layer of the leaf, inside chloroplasts; not the surface layers.
 - **Answer:** Photosynthesis takes place in a middle layer of the leaf called the mesophyll.
 
-label: ?
-note:
+label: c
+note: good
 
 ---
 
@@ -452,8 +452,8 @@ note:
 - **Reference:** The textbook does not give this. It gives the chromosome number only for humans (46) and fruit flies (8).
 - **Answer:** According to the textbook "Concepts of Biology", this information is not given.
 
-label: ?
-note:
+label: p
+note: Yes, here the model should use it's own information to answer it, after getting nothing for this question from the textbook, as this is also a factual kind of question.
 
 ---
 
@@ -464,8 +464,8 @@ note:
 - **Reference:** Animal cells mein cholesterol membrane ki fluidity control karta hai; yeh membrane ke liye antifreeze jaisa kaam karta hai. Isliye thande climate mein rehne wale animals mein yeh zyada hota hai.
 - **Answer:** Cell membrane mein cholesterol membrane ki fluidity ko regulate karta hai. Yeh antifreeze ki tarah kaam karta hai aur thande climate wale animals mein zyada abundant hota hai.
 
-label: ?
-note:
+label: c
+note: Yes, this is good and answering what is asked so far in the question.
 
 ---
 
@@ -476,8 +476,8 @@ note:
 - **Reference:** प्रकाश-निर्भर अभिक्रियाएँ सूर्य की ऊर्जा को ATP और NADPH में जमा करती हैं। केल्विन चक्र में यह ऊर्जा 3-PGA को G3P में बदलने (अपचयन) और RuBP को फिर से बनाने में लगती है, जिससे ग्लूकोज़ जैसे कार्बोहाइड्रेट बनते हैं।
 - **Answer:** Prakash-nirbhar abhikriyaon mein bane ATP aur NADPH apani sanchit urja ka upayog karke Calvin chakra mein teen-carbon wale yaugik (3-PGA) ko G3P नामक three-carbon compound mein badalte hain, aur is prakriya ke baad ADP aur NADP+ wapas prakash-nirbhar abhikriyaon mein laut jate hain.
 
-label: ?
-note:
+label: c
+note: Good structure and wording
 
 ---
 
@@ -488,8 +488,8 @@ note:
 - **Reference:** Textbook mein photosynthesis ke liye best temperature nahi diya gaya hai.
 - **Answer:** Textbook ke mutabiq, photosynthesis ki rate ke liye ek optimal (best) temperature hota hai jo alag-alag plants ke liye alag hota hai. Zyada thande ya bahut zyada garam temperatures par photosynthesis ki process slow ho jati hai kyunki isme kaam karne wale enzymes theek se kaam nahi kar paate.
 
-label: ?
-note:
+label: p
+note: here we need to more careful before ensuring the truthfulness on this, need revied and check
 
 ---
 
@@ -500,5 +500,5 @@ note:
 - **Reference:** RuBisCO, which catalyses the reaction between CO2 and ribulose bisphosphate (RuBP).
 - **Answer:** RuBisCO enzyme carbon fixation ko catalyses karta hai.
 
-label: ?
-note:
+label: c
+note: this is a correct formating.
