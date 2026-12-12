@@ -66,5 +66,6 @@
   "n_unanswerable": 7,
   "latency_p50_s": 2.72,
   "latency_p95_s": 23.21,
-  "answer_tokens_total": 1843
+  "answer_tokens_total": 1843,
+  "citations": null
 }

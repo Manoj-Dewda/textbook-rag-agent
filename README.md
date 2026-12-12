@@ -1,36 +1,120 @@
 # textbook-rag-agent
 
 A study assistant that answers students' questions **from their own
-textbook**, cites the page it used, and says so when the book doesn't cover
-the question. Works in English and Indian languages.
+textbook**, in English, Hindi and Hinglish. It cites the page it used, and
+says so when the book doesn't cover the question.
 
-> **Status:** early development. Results tables, architecture and demo are
-> added as each phase lands (see [PLAN.md](PLAN.md)).
+Every design choice was made by measuring it against a hand-written eval
+set, and every choice is recorded in [docs/decisions/](docs/decisions/).
 
-## Why
+## Results
 
-General-purpose chatbots answer textbook questions fluently but not always
-correctly, and a student can't tell the difference. This project answers only
-from the textbook, shows the source, and measures how often it is right.
+40 hand-written questions (English 22, Hindi 11, Hinglish 7) on OpenStax
+*Concepts of Biology*, chapters 3 and 5. Each answer is graded by an LLM
+judge, which was itself [checked against human labels](#how-the-judge-was-checked).
+Citations are checked in code.
+
+| | Correct | Accuracy¹ | Cited the right pages | Invented citations | Right script | LLM calls |
+|---|---|---|---|---|---|---|
+| Closed book (no textbook) | 36/40 | 91% | — | — | 38/40 | 1 |
+| RAG v1 | 32/40 | 85% | 21/33 | 0 | 33/40 | 1 |
+| **RAG v2** | **38/40** | **96%** | 28/33 | **0** | 39/40 | **1** |
+| Agent v1 (tool calling) | 37/40 | 94% | **30/33** | **0** | 39/40 | 2.5 |
+| Agent v2 (starts from RAG) | being judged | | 27/33 | **0** | **40/40** | 1.45 |
+
+¹ A partly correct answer counts as half.
+
+What moved the numbers:
+- **RAG v1 scored below the closed-book baseline.** 6 of its 8 failures were
+  search misses, and Hindi search found the right page first 0% of the time.
+- **Changing the embedding model fixed that.** Eight retrieval setups were
+  measured with no LLM involved: embeddinggemma-300m with its task prefixes
+  reached hit@5 100% and Hindi hit@1 67%. Hand-written BM25 and hybrid
+  search (RRF) were measured too; they added nothing on top of it
+  ([decision 0006](docs/decisions/0006-embedding-model.md)).
+- **The agent hasn't beaten plain RAG so far.** Agent v1 cites slightly
+  better but costs 2.5× the calls. The rule for choosing a default was
+  written down before the last result came in
+  ([decision 0009](docs/decisions/0009-rag-or-agent.md)).
+
+Full write-up, including the mistakes: [LEARNING.md](LEARNING.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+    Q[Question<br/>en / hi / Hinglish] --> E[embeddinggemma-300m<br/>local, free]
+    E --> S[(Qdrant<br/>200-word chunks<br/>with page markers)]
+    S --> R{Mode}
+    R -->|RAG| G1[Gemini: answer +<br/>cited pages, JSON]
+    R -->|Agent| A[Tool loop:<br/>search_textbook,<br/>read_page, final_answer]
+    A --> S
+    A --> G2[Final answer +<br/>cited pages]
+    G1 --> C[Citation checks<br/>in code]
+    G2 --> C
+    C --> J[LLM judge +<br/>report]
+```
+
+- **Page-accurate citations.** Chunks keep `[p. 71] … [p. 72]` markers, so
+  the model can cite the exact page inside a chunk that spans two pages.
+- **Agent written by hand, no framework.** It uses Gemini function calling
+  directly, with a step limit, a forced final answer, one corrective retry,
+  and a trace of every step.
+- **Checks in code, not by an LLM:**
+  - was the right page retrieved?
+  - was it cited?
+  - did the model cite a page it was never shown?
+  - is the answer in the question's script?
+- **Runs on the Gemini free tier:** answers use gemini-3.5-flash-lite and the
+  judge uses gemini-3.5-flash. There are retries for rate limits and dropped
+  connections.
+
+## How the judge was checked
+
+The answers were labelled by a human and compared with the judge.
+
+- **Round 1: 65% agreement (Cohen's κ 0.29).** The disagreement turned out to
+  be about the rules, not the judge: should an answer use knowledge from
+  outside the book? This was decided as textbook only
+  ([decision 0007](docs/decisions/0007-textbook-only-answers.md)).
+- **Round 2: 98% agreement (κ 0.95)**, after the labels were revised to that
+  rule. Those revised labels are not blind; see Limitations.
+
+## Limitations
+
+- **Small eval set.** At 40 questions one question is 2.5 points, so
+  differences of 1–2 questions are noise.
+- **Narrow coverage:** one book, two chapters, and only 11 Hindi questions.
+- **Judge bias.** The judge and the answer model come from the same model
+  family, and the round-2 human labels were adjudicated, not blind.
+- **Unanswerable questions remain the weak spot.** Both RAG and the agent
+  answered "who discovered photosynthesis first?" by naming a scientist the
+  book mentions, instead of saying the book doesn't say. Citation checks
+  can't catch this; only the judge does.
+- **Not done yet:** prompt-injection and safety testing (phase 7), and an API
+  and UI (phase 8). See [PLAN.md](PLAN.md).
 
 ## Quick start
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.12, [uv](https://docs.astral.sh/uv/) and a free Gemini API
+key.
 
 ```bash
 uv sync
-cp .env.example .env        # add your keys
-uv run pytest
-uv run textbook-rag-agent check-evals evals/questions.example.jsonl
+cp .env.example .env                       # add GEMINI_API_KEY
+# download the textbook: see data/README.md
+uv run textbook-rag-agent index            # build the search index (local)
+uv run textbook-rag-agent eval-retrieval   # score search alone, no LLM
+uv run textbook-rag-agent answer --run my-rag --mode rag
+uv run textbook-rag-agent judge --run my-rag
+uv run textbook-rag-agent report --run my-rag
+uv run pytest                              # 138 tests, no API key needed
 ```
-
-## How it is evaluated
-
-Every change is scored against a hand-written set of questions with reference
-answers and source pages ([why](docs/decisions/0001-evaluate-before-building.md)).
 
 ## Project docs
 
 - [PLAN.md](PLAN.md): phases and status
+- [LEARNING.md](LEARNING.md): what each phase taught, with the numbers
 - [docs/decisions/](docs/decisions/): why each important choice was made
-- [data/README.md](data/README.md): which textbooks are used and how to get them
+- [evals/](evals/): the eval set and judge calibration
+- [data/README.md](data/README.md): the textbook and its license

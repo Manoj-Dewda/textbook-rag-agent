@@ -166,7 +166,7 @@ def _citation_lines(c: CitationStats | None) -> list[str]:
         "## Retrieval and citations (checked in code)",
         "",
         f"- Needed pages were in the excerpts: **{c.retrieved_ok}/{c.n_answerable}**",
-        f"- Cited the right pages: **{c.cited_ok}/{c.n_answerable}** (multi-hop: all needed pages)",
+        f"- Cited the right pages: **{c.cited_ok}/{c.n_answerable}** (multi-hop: per fact)",
         f"- Unanswerable questions that pointed to related pages: "
         f"{c.unanswerable_with_related_pages}/{c.n_unanswerable} (allowed: decision 0007)",
         f"- Every cited page was one of the excerpts: **{c.citations_in_excerpts}/{c.n}**",

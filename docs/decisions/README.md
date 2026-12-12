@@ -14,3 +14,4 @@ changes an earlier one says so and links to it.
 | [0006](0006-embedding-model.md) | Use embeddinggemma-300m, dense search only |
 | [0007](0007-textbook-only-answers.md) | Answer only from the textbook |
 | [0008](0008-multi-hop-facts.md) | Score multi-hop questions per fact, not per page |
+| [0009](0009-rag-or-agent.md) | RAG or agent as the default (rule set before the result) |

@@ -24,7 +24,7 @@
 ## Retrieval and citations (checked in code)
 
 - Needed pages were in the excerpts: **33/33**
-- Cited the right pages: **30/33** (multi-hop: all needed pages)
+- Cited the right pages: **30/33** (multi-hop: per fact)
 - Unanswerable questions that pointed to related pages: 2/7 (allowed: decision 0007)
 - Every cited page was one of the excerpts: **40/40**
 - Answerable questions not fully correct: 2 (0 search missed the page, 2 the model had the page but still missed)
