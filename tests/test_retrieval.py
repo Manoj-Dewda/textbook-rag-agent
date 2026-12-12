@@ -136,3 +136,21 @@ def test_score():
     s = score(rs)
     assert s.hit_at == {1: 0.25, 3: 0.5, 5: 0.5, 10: 0.75}
     assert s.mrr == round((1 + 1 / 3 + 1 / 7) / 4, 3)
+
+
+def test_chunks_record_where_pages_change():
+    pages = [
+        Page(book="b", chapter="3", page=10, text="one two three"),
+        Page(book="b", chapter="3", page=11, text="four five"),
+    ]
+    (c,) = chunk_pages(pages, ChunkConfig(size=20, overlap=5))
+    assert c.pages == (10, 11)
+    assert c.page_breaks == (3,)
+    assert (
+        c.text_with_page_markers(lambda p: f"p. {p}") == "[p. 10] one two three [p. 11] four five"
+    )
+
+
+def test_chunk_without_break_positions_gets_a_range_label():
+    c = Chunk(id="b:3:0", book="b", chapter="3", pages=(10, 11), text="a b")
+    assert c.text_with_page_markers(lambda p: f"p. {p}") == "[p. 10 to p. 11] a b"

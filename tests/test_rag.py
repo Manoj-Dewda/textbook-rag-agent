@@ -30,8 +30,11 @@ BOOK = Book(
 )
 
 
-def _hit(*pages, text="chunk text", score=0.8):
-    return Hit(Chunk(id=f"b:3:{pages[0]}", book="b", chapter="3", pages=pages, text=text), score)
+def _hit(*pages, text="chunk text", score=0.8, breaks=()):
+    chunk = Chunk(
+        id=f"b:3:{pages[0]}", book="b", chapter="3", pages=pages, text=text, page_breaks=breaks
+    )
+    return Hit(chunk, score)
 
 
 def _q(type="factual", sources=(84,), id="q1"):
@@ -49,8 +52,14 @@ def _q(type="factual", sources=(84,), id="q1"):
 
 
 def test_excerpts_are_labelled_with_printed_pages():
-    text = format_excerpts([_hit(84, text="Cellulose..."), _hit(85, 86, text="Vacuole...")], BOOK)
-    assert text == "[p. 70] Cellulose...\n\n[pp. 71-72] Vacuole..."
+    hits = [
+        _hit(84, text="Cellulose is here."),
+        _hit(85, 86, text="Vacuole ends. Wall", breaks=(2,)),
+    ]
+    text = format_excerpts(hits, BOOK)
+    assert text == (
+        "Excerpt 1: [p. 70] Cellulose is here.\n\nExcerpt 2: [p. 71] Vacuole ends. [p. 72] Wall"
+    )
 
 
 def test_answer_rag_sends_excerpts_and_stores_pdf_pages():

@@ -11,7 +11,7 @@ neighbouring chunk.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel, Field
 
@@ -24,6 +24,22 @@ class Chunk(BaseModel):
     chapter: str
     pages: tuple[int, ...]  # PDF pages this chunk's words come from, in order
     text: str
+    # Word index where each page after the first begins (one per extra page),
+    # so a prompt can mark "[p. 61]" exactly where the page changes.
+    page_breaks: tuple[int, ...] = ()
+
+    def text_with_page_markers(self, label: Callable[[int], str]) -> str:
+        if len(self.page_breaks) != len(self.pages) - 1:
+            # Saved before page_breaks existed: label the whole range instead.
+            first, last = label(self.pages[0]), label(self.pages[-1])
+            return f"[{first if first == last else first + ' to ' + last}] {self.text}"
+        words = self.text.split()
+        starts = (0, *self.page_breaks)
+        parts = []
+        for i, (page, start) in enumerate(zip(self.pages, starts, strict=True)):
+            end = starts[i + 1] if i + 1 < len(starts) else len(words)
+            parts.append(f"[{label(page)}] " + " ".join(words[start:end]))
+        return " ".join(parts)
 
 
 class ChunkConfig(BaseModel):
@@ -59,6 +75,9 @@ def chunk_pages(pages: Sequence[Page], cfg: ChunkConfig) -> list[Chunk]:
                     chapter=chapter,
                     pages=tuple(dict.fromkeys(pg for _, pg in window)),
                     text=" ".join(w for w, _ in window),
+                    page_breaks=tuple(
+                        i for i in range(1, len(window)) if window[i][1] != window[i - 1][1]
+                    ),
                 )
             )
             start += step

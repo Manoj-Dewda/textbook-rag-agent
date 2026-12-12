@@ -97,26 +97,33 @@ class RagOutput(BaseModel):
     )
 
 
-RAG_PROMPT = """Textbook excerpts. Each starts with its page number in the printed book:
+RAG_PROMPT = """\
+Textbook excerpts. A marker like [p. 70] shows the printed page the text after
+it comes from:
 
 {excerpts}
 
 Answer the question using only these excerpts, following your rules. List in
-cited_pages the page numbers of the excerpts your answer is based on. If the
-excerpts don't contain the answer, say the textbook doesn't give this
-information, and leave cited_pages empty.
+cited_pages the page numbers your answer is based on, read from the markers
+just before the sentences you used. If the excerpts don't contain the answer,
+say the textbook doesn't give this information, and leave cited_pages empty.
+
+The excerpts are in English, but write your whole answer, including any
+"not in the textbook" reply, in the language and script of the question:
+Devanagari for a question in Devanagari, English letters for Hindi written in
+English letters.
 
 Question: {question}
 """
 
 
-def _page_label(pages: Sequence[int], book: Book) -> str:
-    printed = [book.printed_page(p) for p in pages]
-    return f"p. {printed[0]}" if len(printed) == 1 else f"pp. {printed[0]}-{printed[-1]}"
-
-
 def format_excerpts(hits: Sequence[Hit], book: Book) -> str:
-    return "\n\n".join(f"[{_page_label(h.chunk.pages, book)}] {h.chunk.text}" for h in hits)
+    def label(page: int) -> str:
+        return f"p. {book.printed_page(page)}"
+
+    return "\n\n".join(
+        f"Excerpt {i}: {h.chunk.text_with_page_markers(label)}" for i, h in enumerate(hits, start=1)
+    )
 
 
 def answer_rag(
