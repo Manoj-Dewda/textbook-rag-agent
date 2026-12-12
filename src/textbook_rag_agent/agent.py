@@ -23,12 +23,12 @@ from textbook_rag_agent.answer import (
     ANSWER_SYSTEM,
     AnswerRecord,
     Mode,
+    Question,
     RetrievedChunk,
     Step,
     format_excerpts,
 )
 from textbook_rag_agent.book import Book
-from textbook_rag_agent.evalset import EvalQuestion
 from textbook_rag_agent.index import Hit
 from textbook_rag_agent.llm import LLM, ChatTurn, LLMError, ToolCall, ToolSpec
 
@@ -142,7 +142,7 @@ class _Tools:
 
 def run_agent(
     llm: LLM,
-    q: EvalQuestion,
+    q: Question,
     search: Callable[[str, int], list[Hit]],
     book: Book,
     pages: Mapping[int, str],

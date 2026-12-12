@@ -91,8 +91,30 @@ The answers were labelled by a human and compared with the judge.
   answered "who discovered photosynthesis first?" by naming a scientist the
   book mentions, instead of saying the book doesn't say. Citation checks
   can't catch this; only the judge does.
-- **Not done yet:** prompt-injection and safety testing (phase 7), and an API
-  and UI (phase 8). See [PLAN.md](PLAN.md).
+- **Not done yet:** prompt-injection and safety testing (phase 7). See
+  [PLAN.md](PLAN.md).
+
+## Run the demo
+
+A web page and an HTTP API, in English, Hindi or Hinglish, in RAG or agent
+mode. Set up `.env` and `data/` first (see Quick start below), then:
+
+```bash
+docker compose up --build        # then open http://localhost:8000
+# or, without Docker:
+uv run uvicorn textbook_rag_agent.api:create_app --factory
+```
+
+```bash
+curl -s localhost:8000/ask -H 'Content-Type: application/json' \
+  -d '{"question": "What do vesicles do in a cell?", "mode": "rag"}'
+# {"answer": "Vesicles are membrane-bound sacs that function in storage and
+#   transport ...", "cited_pages": [67, 68], "mode": "rag", "latency_s": 1.18,
+#   "llm_calls": 1, "steps": []}
+```
+
+Interactive API docs are at `/docs`. The server answers one question at a
+time: it's a demo on a free model tier, not built to scale.
 
 ## Quick start
 
@@ -108,7 +130,7 @@ uv run textbook-rag-agent eval-retrieval   # score search alone, no LLM
 uv run textbook-rag-agent answer --run my-rag --mode rag
 uv run textbook-rag-agent judge --run my-rag
 uv run textbook-rag-agent report --run my-rag
-uv run pytest                              # 138 tests, no API key needed
+uv run pytest                              # 148 tests, no API key needed
 ```
 
 ## Project docs

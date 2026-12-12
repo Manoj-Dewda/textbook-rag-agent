@@ -516,3 +516,55 @@ stomata question was the first).
 - *Why did the cheaper agent cite worse?* Searching per sub-question brings
   a page for each fact. Starting from one shared top-5 makes the model reuse
   what it already has.
+
+## Phase 8: from scripts to a running product
+
+What was built: an HTTP API (`POST /ask`, `GET /health`), a one-file web
+page, a Docker image, and a CI job that keeps the image building.
+
+Decisions, each with its reason:
+
+- **`create_app(answerer)` takes the answering function as an argument.**
+  The server builds the real one (Gemini + index) once at startup, in the
+  lifespan. Tests pass a fake, so the 10 API tests run in milliseconds with
+  no key, no index and no network. This is dependency injection without a
+  framework.
+- **A `Question` protocol instead of `EvalQuestion`.** The answer code only
+  needs `id` and `question`. A live question has no reference answer or
+  source pages, and faking them would have been a lie in the types.
+- **Plain `def` endpoints, not `async def`.** Gemini and Qdrant calls block.
+  FastAPI runs plain endpoints in a thread pool. An `async def` with blocking
+  calls inside would freeze the whole server, `/health` included.
+- **A lock: one question at a time.** The free tier allows a few requests a
+  minute. Stated plainly in the docs instead of pretending to scale.
+- **Clean errors.** Quota used up → 503 "try again later". A failed model
+  call → 502. Internal error text never reaches the user (a test checks it).
+- **Model output is set with `textContent`, never `innerHTML`.** An answer
+  is untrusted text; inserting it as HTML would let it run script (XSS).
+- **The textbook, index and model aren't in the image.** The PDF's license
+  doesn't allow redistribution, and the model cache is 3.6 GB. Compose
+  mounts `./data` at run time. Image: 577 MB, mostly onnxruntime.
+- **Two-stage build.** uv builds the environment; the final image has only
+  Python and the `.venv`, and runs as a non-root user.
+- **The demo examples aren't eval questions.** Vesicles, centrosomes and
+  peroxisomes are in the book, but no eval question is about them. A demo
+  that only shows eval questions shows the system at its best, which is
+  test leakage in a different form.
+
+Checked for real: the server and the container both answered live
+questions. English RAG took 1.2 s. Hindi agent mode used 1 call, with the
+answer in Devanagari. Hinglish RAG answered in Latin script.
+
+### Interview questions
+
+- *Why is your endpoint `def` and not `async def`?* The work inside blocks.
+  `async def` only helps when every call inside awaits; otherwise it blocks
+  the event loop for everyone.
+- *How do you test an API that calls a paid LLM?* Inject the dependency.
+  The app takes an answerer, and tests pass a fake one.
+- *Why isn't the model in the Docker image?* License and size. Data is
+  mounted as a volume; the image holds only code and dependencies.
+- *What would you change to serve 1,000 users?* A paid model tier, no global
+  lock, a proper vector database server instead of local files, request
+  queuing and per-user rate limits, caching for repeated questions, and
+  tracing.

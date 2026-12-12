@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -22,6 +22,21 @@ from textbook_rag_agent.evalset import EvalQuestion
 from textbook_rag_agent.index import Hit
 from textbook_rag_agent.llm import LLM, LLMError, QuotaExhausted
 from textbook_rag_agent.results import append_record, read_records
+
+
+class Question(Protocol):
+    """What answering needs from a question: an id and the text.
+
+    EvalQuestion fits, and so does a live question from the API, which has
+    no reference answer or source pages.
+    """
+
+    @property
+    def id(self) -> str: ...
+
+    @property
+    def question(self) -> str: ...
+
 
 ANSWER_SYSTEM = """\
 You are a study assistant for school students. You answer questions about the
@@ -83,7 +98,7 @@ class Step(BaseModel):
 AnswerRecord.model_rebuild()
 
 
-def answer_closed_book(llm: LLM, q: EvalQuestion) -> AnswerRecord:
+def answer_closed_book(llm: LLM, q: Question) -> AnswerRecord:
     r = llm.generate(system=ANSWER_SYSTEM, prompt=q.question)
     return AnswerRecord(
         id=q.id,
@@ -141,7 +156,7 @@ def format_excerpts(hits: Sequence[Hit], book: Book) -> str:
 
 
 def answer_rag(
-    llm: LLM, q: EvalQuestion, search: Callable[[str, int], list[Hit]], book: Book, k: int = 5
+    llm: LLM, q: Question, search: Callable[[str, int], list[Hit]], book: Book, k: int = 5
 ) -> AnswerRecord:
     hits = search(q.question, k)
     prompt = RAG_PROMPT.format(excerpts=format_excerpts(hits, book), question=q.question)

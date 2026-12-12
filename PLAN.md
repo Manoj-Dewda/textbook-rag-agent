@@ -13,7 +13,7 @@ down the decision.** A phase is done only when it has a number and a note.
 | 5 | Agent | Tool-calling loop written by hand; structured output; memory; failure handling; logs | Study agent with 2–3 tools | built (agent v1 94%; v2 being judged; decision 0009) |
 | 6 | Indian languages | Hindi questions; roman-script input; optional Bodhan tools | Scores per language | |
 | 7 | Safety | Prompt injection; content unsuitable for students | Attack set, defences, report | |
-| 8 | Productize | FastAPI, UI, Docker | One-command demo; demo video | |
+| 8 | Productize | FastAPI, UI, Docker | One-command demo; demo video | done: API, web page, Docker, CI image build (demo video to record) |
 
 **Show-ready after phase 4** (resume + follow-up email). Phases 5–8 continue after.
 

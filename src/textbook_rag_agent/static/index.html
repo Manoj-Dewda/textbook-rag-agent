@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the textbook</title>
+<style>
+  :root {
+    --paper: #faf8f3;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #5f6670;
+    --line: #e4e0d6;
+    --accent: #1d5c4d;
+    --accent-soft: #e5efe9;
+    --error: #a3341f;
+    --error-soft: #fbeae6;
+    --body: system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari",
+      "Nirmala UI", sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 17px/1.6 var(--body);
+  }
+  main { max-width: 44rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  h1 { font: 600 2rem/1.2 var(--serif); margin: 0 0 .4rem; letter-spacing: -.01em; }
+  .lede { color: var(--muted); margin: 0 0 2rem; }
+  form { display: grid; gap: .9rem; }
+  label.q { font-weight: 600; }
+  textarea {
+    width: 100%; min-height: 6.5rem; padding: .8rem .9rem; resize: vertical;
+    font: inherit; color: inherit; background: var(--card);
+    border: 1px solid var(--line); border-radius: .6rem;
+  }
+  textarea:focus-visible, button:focus-visible, input:focus-visible + span {
+    outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    outline-offset: 2px;
+  }
+  .examples { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .9rem; }
+  .examples button {
+    font: inherit; padding: .25rem .7rem; cursor: pointer; color: var(--accent);
+    background: transparent; border: 1px solid var(--line); border-radius: 999px;
+  }
+  .examples button:hover { background: var(--accent-soft); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: .25rem;
+    background: var(--line); border-radius: .6rem; padding: .2rem; }
+  legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  fieldset label { cursor: pointer; }
+  fieldset input { position: absolute; opacity: 0; }
+  fieldset span { display: block; padding: .35rem .9rem; border-radius: .45rem; font-size: .95rem; }
+  fieldset input:checked + span { background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / .08); font-weight: 600; }
+  .submit {
+    font: 600 1rem var(--body); color: #fff; background: var(--accent);
+    border: 0; border-radius: .6rem; padding: .65rem 1.4rem; cursor: pointer;
+  }
+  .submit:disabled { opacity: .6; cursor: progress; }
+  .hint { color: var(--muted); font-size: .85rem; }
+  #result { margin-top: 2rem; }
+  .answer {
+    background: var(--card); border: 1px solid var(--line); border-radius: .8rem;
+    padding: 1.25rem 1.4rem;
+  }
+  .answer p { margin: 0; white-space: pre-wrap; }
+  .pages { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; align-items: center; }
+  .pages b { font-size: .85rem; color: var(--muted); font-weight: 600; margin-right: .2rem; }
+  .chip { font-size: .85rem; background: var(--accent-soft); color: var(--accent);
+    padding: .1rem .6rem; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .meta { color: var(--muted); font-size: .85rem; margin-top: .9rem; font-variant-numeric: tabular-nums; }
+  details { margin-top: .9rem; font-size: .9rem; }
+  details ol { margin: .5rem 0 0; padding-left: 1.3rem; color: var(--muted); }
+  details code { font-size: .85rem; }
+  .error { background: var(--error-soft); color: var(--error); border-radius: .6rem; padding: .9rem 1.1rem; }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ask the textbook</h1>
+  <p class="lede">Answers come only from <i>Concepts of Biology</i> (OpenStax), chapters 3 and 5,
+    with the pages they came from. Ask in English, Hindi or Hinglish.</p>
+
+  <form id="ask">
+    <label class="q" for="question">Your question</label>
+    <textarea id="question" name="question" required minlength="3" maxlength="500"
+      placeholder="e.g. What do vesicles do in a cell?"></textarea>
+    <div class="examples" aria-label="Example questions">
+      <button type="button">What do vesicles do in a cell?</button>
+      <button type="button" lang="hi">सेंट्रोसोम क्या करता है?</button>
+      <button type="button">peroxisome cell mein kya kaam karta hai?</button>
+    </div>
+    <div class="row">
+      <fieldset>
+        <legend>Answer mode</legend>
+        <label title="One search, one model call. Fastest."><input type="radio" name="mode" value="rag" checked><span>RAG</span></label>
+        <label title="The model decides what to search, step by step."><input type="radio" name="mode" value="agent"><span>Agent</span></label>
+      </fieldset>
+      <button class="submit" type="submit">Ask</button>
+    </div>
+    <span class="hint">Ctrl + Enter to ask</span>
+  </form>
+
+  <section id="result" aria-live="polite"></section>
+
+  <footer>A demo on a free model tier: a few questions per minute.
+    Textbook: OpenStax, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</footer>
+</main>
+
+<script>
+  const form = document.getElementById("ask");
+  const box = document.getElementById("question");
+  const result = document.getElementById("result");
+  const submit = form.querySelector(".submit");
+
+  // Everything from the server is set with textContent, never innerHTML:
+  // model output is untrusted text.
+  function el(tag, attrs = {}, text) {
+    const node = document.createElement(tag);
+    Object.assign(node, attrs);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function showError(message) {
+    result.replaceChildren(el("div", { className: "error", role: "alert" }, message));
+  }
+
+  function showAnswer(data) {
+    const card = el("article", { className: "answer" });
+    card.append(el("p", {}, data.answer));
+
+    if (data.cited_pages.length) {
+      const pages = el("div", { className: "pages" });
+      pages.append(el("b", {}, "From pages"));
+      for (const p of data.cited_pages) pages.append(el("span", { className: "chip" }, "p. " + p));
+      card.append(pages);
+    }
+
+    const calls = data.llm_calls === 1 ? "1 model call" : data.llm_calls + " model calls";
+    card.append(el("div", { className: "meta" },
+      `${data.mode === "agent" ? "Agent" : "RAG"} · ${data.latency_s.toFixed(1)} s · ${calls}`));
+
+    if (data.steps.length) {
+      const details = el("details");
+      details.append(el("summary", {}, `What the agent did (${data.steps.length} steps)`));
+      const list = el("ol");
+      for (const s of data.steps) {
+        const item = el("li");
+        const { prefetch, ...args } = s.args;
+        const what = s.tool === "search_textbook" ? `searched "${args.query}"`
+          : s.tool === "read_page" ? `read page ${args.page}`
+          : JSON.stringify(args);
+        item.append(el("code", {}, s.tool), document.createTextNode(" " + what));
+        if (prefetch) item.append(document.createTextNode(" (automatic first search)"));
+        if (!s.ok) item.append(document.createTextNode(" (failed)"));
+        list.append(item);
+      }
+      details.append(list);
+      card.append(details);
+    }
+    result.replaceChildren(card);
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const question = box.value.trim();
+    if (question.length < 3) { showError("Please type a longer question."); return; }
+    submit.disabled = true;
+    submit.textContent = "Thinking…";
+    result.replaceChildren(el("p", { className: "hint" }, "Searching the textbook…"));
+    try {
+      const res = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, mode: form.mode.value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showError(typeof data.detail === "string" ? data.detail : "That request didn't work. Check the question and try again.");
+      } else {
+        showAnswer(data);
+      }
+    } catch {
+      showError("Couldn't reach the server.");
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Ask";
+    }
+  });
+
+  box.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) form.requestSubmit();
+  });
+
+  for (const b of document.querySelectorAll(".examples button")) {
+    b.addEventListener("click", () => { box.value = b.textContent; box.focus(); });
+  }
+</script>
+</body>
+</html>
