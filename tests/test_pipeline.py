@@ -3,7 +3,7 @@ import json
 import pytest
 from fakes import FakeLLM, fail
 
-from textbook_rag_agent.answer import ANSWER_SYSTEM, AnswerRecord, run_answers
+from textbook_rag_agent.answer import ANSWER_SYSTEM, AnswerRecord, MixedRunError, run_answers
 from textbook_rag_agent.config import ConfigError, load_settings
 from textbook_rag_agent.evalset import EvalQuestion, QuestionType
 from textbook_rag_agent.judge import (
@@ -108,32 +108,73 @@ def _answers_file(tmp_path, *ids):
     return out
 
 
-def test_judging_applies_rules_and_resumes(tmp_path):
+def _batch_reply(prompt, verdicts):
+    """A judge reply for every id in the prompt, using verdicts[id] = (match, not_in_book)."""
+    ids = [ln.removeprefix("### id: ") for ln in prompt.splitlines() if ln.startswith("### id: ")]
+    items = [
+        {"id": i, "reason": "r", "says_not_in_book": verdicts[i][1], "match": verdicts[i][0]}
+        for i in ids
+    ]
+    return json.dumps({"items": items})
+
+
+def test_judging_batches_applies_rules_and_resumes(tmp_path):
     answers = _answers_file(tmp_path, "a", "u", "x")
     qs = [_q("a"), _q("u", type="unanswerable"), _q("x")]
     out = tmp_path / "judged.jsonl"
-    replies = iter([_judge_json("correct"), _judge_json("correct", False), "not json"])
-    llm = FakeLLM(lambda p: next(replies))
+    verdicts = {"a": ("correct", False), "u": ("correct", False), "x": ("incorrect", False)}
+    llm = FakeLLM(lambda p: _batch_reply(p, verdicts))
 
-    assert run_judging(llm, qs, answers, out, log=lambda _: None) == (2, 1)
+    assert run_judging(llm, qs, answers, out, batch_size=2, log=lambda _: None) == (3, 0)
+    assert len(llm.calls) == 2  # 3 answers in batches of 2
     js = {j.id: j for j in read_records(out, Judgement)}
     assert js["a"].verdict is Verdict.CORRECT
     assert js["u"].verdict is Verdict.INCORRECT  # answered a question the book doesn't cover
+    assert js["x"].verdict is Verdict.INCORRECT
     assert js["a"].answer_tokens == 25  # output + thinking
-    assert llm.calls[0]["json_schema"] == JudgeOutput.model_json_schema()
     assert "Reference answer: ref" in llm.calls[0]["prompt"]
 
-    llm2 = FakeLLM(lambda p: _judge_json("partially_correct"))
-    assert run_judging(llm2, qs, answers, out, log=lambda _: None) == (1, 0)
-    assert len(llm2.calls) == 1
+    llm2 = FakeLLM(lambda p: _batch_reply(p, verdicts))
+    assert run_judging(llm2, qs, answers, out, log=lambda _: None) == (0, 0)
+    assert llm2.calls == []  # everything already judged
+
+
+@pytest.mark.parametrize(
+    "bad_reply",
+    [
+        "not json",
+        json.dumps({"items": []}),  # missing ids
+        json.dumps(  # an id that wasn't sent
+            {"items": [{"id": "zzz", "reason": "r", "says_not_in_book": False, "match": "correct"}]}
+        ),
+    ],
+)
+def test_bad_batch_reply_fails_the_batch_only(tmp_path, bad_reply):
+    answers = _answers_file(tmp_path, "a", "b")
+    out = tmp_path / "judged.jsonl"
+    llm = FakeLLM(
+        lambda p: bad_reply if "### id: a" in p else _batch_reply(p, {"b": ("correct", False)})
+    )
+    assert run_judging(llm, [_q("a"), _q("b")], answers, out, batch_size=1, log=lambda _: None) == (
+        1,
+        1,
+    )
+    assert [j.id for j in read_records(out, Judgement)] == ["b"]
 
 
 def test_judging_skips_answers_not_in_eval_set(tmp_path):
     answers = _answers_file(tmp_path, "a", "gone")
-    llm = FakeLLM(lambda p: _judge_json())
+    llm = FakeLLM(lambda p: _batch_reply(p, {"a": ("correct", False)}))
     logs = []
     assert run_judging(llm, [_q("a")], answers, tmp_path / "j.jsonl", log=logs.append) == (1, 0)
     assert any("SKIPPED gone" in m for m in logs)
+
+
+def test_answers_refuse_to_mix_models(tmp_path):
+    out = _answers_file(tmp_path, "a")
+    other = FakeLLM(lambda p: "x", model="another-model")
+    with pytest.raises(MixedRunError, match="fake-model"):
+        run_answers(other, [_q("b")], out, log=lambda _: None)
 
 
 # ----------------------------------------------------------------- report

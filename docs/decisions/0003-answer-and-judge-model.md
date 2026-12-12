@@ -1,6 +1,6 @@
 # 0003: Use gemini-3.5-flash to answer and to judge (for now)
 
-- **Status:** accepted (judge choice to be re-checked in phase 4)
+- **Status:** partly superseded by [0005](0005-free-tier-strategy.md) (answers now use flash-lite)
 - **Date:** 2026-12-11
 
 ## Context

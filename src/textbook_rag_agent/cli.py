@@ -42,7 +42,7 @@ def _llm(model_attr: str):
     from textbook_rag_agent.llm import GeminiLLM
 
     s = load_settings()
-    return GeminiLLM(
+    return s, GeminiLLM(
         api_key=s.gemini_api_key,
         model=getattr(s, model_attr),
         timeout_s=s.timeout_s,
@@ -54,7 +54,7 @@ def _answer(run: str, evals: Path, limit: int | None) -> int:
     from textbook_rag_agent.answer import run_answers
 
     questions = load_eval_set(evals)[:limit]
-    llm = _llm("answer_model")
+    _, llm = _llm("answer_model")
     out = RESULTS / run / "answers.jsonl"
     print(f"answering {len(questions)} questions closed-book with {llm.model} -> {out}")
     answered, failed = run_answers(llm, questions, out)
@@ -65,14 +65,16 @@ def _answer(run: str, evals: Path, limit: int | None) -> int:
 def _judge(run: str, evals: Path) -> int:
     from textbook_rag_agent.judge import run_judging
 
-    llm = _llm("judge_model")
+    settings, llm = _llm("judge_model")
     answers = RESULTS / run / "answers.jsonl"
     if not answers.exists():
         print(f"error: {answers} not found; run `answer` first", file=sys.stderr)
         return 1
     out = RESULTS / run / "judged.jsonl"
     print(f"judging {answers} with {llm.model} -> {out}")
-    judged, failed = run_judging(llm, load_eval_set(evals), answers, out)
+    judged, failed = run_judging(
+        llm, load_eval_set(evals), answers, out, batch_size=settings.judge_batch_size
+    )
     print(f"done: {judged} new, {failed} failed" + (" (run again to retry)" if failed else ""))
     return 1 if failed else 0
 
@@ -188,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
         from textbook_rag_agent.book import BookError
         from textbook_rag_agent.config import ConfigError
 
-        if isinstance(e, ConfigError | EvalSetError | BookError | FileNotFoundError):
+        if isinstance(e, ConfigError | EvalSetError | BookError | FileNotFoundError | ValueError):
             print(f"error: {e}", file=sys.stderr)
             return 1
         raise

@@ -15,7 +15,7 @@ plain code, which is free, instant and exact.
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from enum import StrEnum
 from pathlib import Path
 
@@ -65,14 +65,21 @@ Report:
   "correct" means the answer also says so.
 """
 
-JUDGE_PROMPT = """\
+JUDGE_PROMPT_ITEM = """\
+### id: {id}
 Question type: {type}
 Question: {question}
-
 Reference answer: {reference}
-
 Answer to grade: {answer}
 """
+
+
+class JudgeItem(JudgeOutput):
+    id: str = Field(description="The id of the answer being graded, copied exactly.")
+
+
+class JudgeBatchOutput(BaseModel):
+    items: list[JudgeItem]
 
 
 class Judgement(BaseModel):
@@ -121,55 +128,92 @@ def _is_devanagari(c: str) -> bool:
     return "DEVANAGARI" in unicodedata.name(c, "")
 
 
-def judge_one(llm: LLM, q: EvalQuestion, a: AnswerRecord) -> Judgement:
-    prompt = JUDGE_PROMPT.format(
-        type=q.type.value, question=q.question, reference=q.reference_answer, answer=a.answer
+def judge_batch(llm: LLM, pairs: Sequence[tuple[EvalQuestion, AnswerRecord]]) -> list[Judgement]:
+    """Grade several answers in one request.
+
+    The free tier counts requests, not tokens, so grading 10 answers per
+    request makes a full run 4 judge calls instead of 40. Each item carries
+    its id, and the reply must contain exactly those ids: a missing, extra or
+    duplicated id fails the whole batch rather than guessing which is which.
+    """
+    prompt = (
+        f"Grade each of the following {len(pairs)} answers independently. "
+        "Return one item per answer, with its id copied exactly.\n\n"
+        + "\n".join(
+            JUDGE_PROMPT_ITEM.format(
+                id=q.id,
+                type=q.type.value,
+                question=q.question,
+                reference=q.reference_answer,
+                answer=a.answer,
+            )
+            for q, a in pairs
+        )
     )
     r = llm.generate(
-        system=JUDGE_SYSTEM, prompt=prompt, json_schema=JudgeOutput.model_json_schema()
+        system=JUDGE_SYSTEM, prompt=prompt, json_schema=JudgeBatchOutput.model_json_schema()
     )
     try:
-        o = JudgeOutput.model_validate_json(r.text)
+        out = JudgeBatchOutput.model_validate_json(r.text)
     except ValidationError as e:
-        raise LLMError(f"judge returned invalid JSON for {q.id}: {e}") from e
-    return Judgement(
-        id=q.id,
-        language=q.language,
-        type=q.type,
-        judge_model=r.model,
-        verdict=apply_rules(q, o),
-        says_not_in_book=o.says_not_in_book,
-        script_ok=script_ok(q.language, a.answer),
-        reason=o.reason,
-        answer_latency_s=a.latency_s,
-        answer_tokens=a.output_tokens + a.thinking_tokens,
-    )
+        raise LLMError(f"judge returned invalid JSON: {e}") from e
+    sent = [q.id for q, _ in pairs]
+    got = [i.id for i in out.items]
+    if sorted(got) != sorted(sent):
+        raise LLMError(f"judge returned ids {got}, expected {sent}")
+    by_id = {i.id: i for i in out.items}
+    return [
+        Judgement(
+            id=q.id,
+            language=q.language,
+            type=q.type,
+            judge_model=r.model,
+            verdict=apply_rules(q, by_id[q.id]),
+            says_not_in_book=by_id[q.id].says_not_in_book,
+            script_ok=script_ok(q.language, a.answer),
+            reason=by_id[q.id].reason,
+            answer_latency_s=a.latency_s,
+            answer_tokens=a.output_tokens + a.thinking_tokens,
+        )
+        for q, a in pairs
+    ]
 
 
 def run_judging(
-    llm: LLM, questions: Iterable[EvalQuestion], answers: Path, out: Path, log=print
+    llm: LLM,
+    questions: Iterable[EvalQuestion],
+    answers: Path,
+    out: Path,
+    batch_size: int = 10,
+    log=print,
 ) -> tuple[int, int]:
     by_id = {q.id: q for q in questions}
     done = saved_ids(out, Judgement)
-    judged = failed = 0
+    pending: list[tuple[EvalQuestion, AnswerRecord]] = []
     for a in read_records(answers, AnswerRecord):
         if a.id in done:
             continue
-        q = by_id.get(a.id)
-        if q is None:
+        if a.id not in by_id:
             log(f"  SKIPPED {a.id}: not in the eval set")
             continue
+        pending.append((by_id[a.id], a))
+
+    judged = failed = 0
+    for start in range(0, len(pending), batch_size):
+        batch = pending[start : start + batch_size]
+        ids = f"{batch[0][0].id} .. {batch[-1][0].id}"
         try:
-            j = judge_one(llm, q, a)
+            js = judge_batch(llm, batch)
         except QuotaExhausted as e:
-            failed += 1
-            log(f"  STOPPED at {a.id}: {e}. Run the same command again after the reset.")
+            failed += len(pending) - start
+            log(f"  STOPPED at {ids}: {e}. Run the same command again after the reset.")
             break
         except LLMError as e:
-            failed += 1
-            log(f"  FAILED {a.id}: {e}")
+            failed += len(batch)
+            log(f"  FAILED {ids}: {e}")
             continue
-        append_record(out, j)
-        judged += 1
-        log(f"  {a.id}: {j.verdict.value}")
+        for j in js:
+            append_record(out, j)
+            log(f"  {j.id}: {j.verdict.value}")
+        judged += len(js)
     return judged, failed

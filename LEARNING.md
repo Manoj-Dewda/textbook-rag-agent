@@ -137,3 +137,53 @@ rule is written in `evalset.py` so the scoring code in phase 2 follows it.
   The question and the document are in different languages, so they share no
   words. Keyword search (like BM25) fails; you need embeddings that put the
   same meaning in different languages close together.
+
+---
+
+## Phase 1: The closed-book baseline
+
+### What we measured
+
+The same 40 questions, answered by `gemini-3.5-flash-lite` with **no textbook**,
+graded by `gemini-3.5-flash` ([results](results/baseline/report.md)):
+
+- **Accuracy 91%** (36 correct, 1 partial, 3 incorrect).
+- Said "the book doesn't cover this" on **6 of 7** trap questions.
+
+### Why the number is misleading
+
+Reading the answers showed what accuracy hides:
+
+1. **It guesses what the book covers.** It said the book doesn't give the human
+   chromosome number; the book does (page 80). It can't know without the text.
+2. **Trap questions were right partly by luck**: it refused questions that
+   *sound* out of scope (dogs, auxin, wheat yield), not ones it checked.
+3. **It invents its source**: "Textbook ke mutabiq..." followed by an answer
+   that isn't in the book.
+4. **Refusals came in English for Hindi questions.**
+
+Lesson: **always read a sample of outputs, not just the score.** A modern LLM
+already knows school biology, so the value of RAG here isn't mainly accuracy;
+it's *verifiability*: answers tied to a page, and refusals based on what the
+book actually says.
+
+### Engineering lessons
+
+- **Free-tier limits are per day and per model.** The first run died at 20
+  requests. A daily limit and a per-minute limit both return HTTP 429 but need
+  opposite handling: stop vs wait and retry. We parse the error to tell them
+  apart ([decision 0005](docs/decisions/0005-free-tier-strategy.md)).
+- **Batching**: when you pay per request, grade 10 answers per request.
+  Validate that the reply has exactly the ids you sent.
+- **Never mix models in one results file**; the code refuses.
+
+### Interview questions
+
+- **Your RAG system scores 91%, and so does the LLM without RAG. Is RAG useless?**
+  Not necessarily. Check *what* it gets right: closed-book answers can't cite a
+  page, can't know what the source covers, and invent "according to the
+  textbook." Measure grounding and citations, not just accuracy.
+- **How do you handle API rate limits?**
+  Read the error: a short "retry in 4 s" means wait and retry with backoff; a
+  daily quota means stop and resume later, keeping finished results on disk so
+  nothing is paid for twice.

@@ -20,11 +20,13 @@ class ConfigError(RuntimeError):
 @dataclass(frozen=True)
 class Settings:
     gemini_api_key: str = ""
-    answer_model: str = "gemini-3.5-flash"
+    answer_model: str = "gemini-3.5-flash-lite"
     judge_model: str = "gemini-3.5-flash"
     timeout_s: float = 60.0
     # Pause between requests, to stay under free-tier rate limits.
     min_interval_s: float = 0.0
+    # Answers graded per judge request (the free tier limits requests per day).
+    judge_batch_size: int = 10
 
     def __repr__(self) -> str:  # never print the key, even by accident
         return (
@@ -54,6 +56,7 @@ def load_settings(env_file: Path | None = Path(".env")) -> Settings:
         judge_model=os.environ.get("JUDGE_MODEL", "").strip() or Settings.judge_model,
         timeout_s=_float("REQUEST_TIMEOUT_S", Settings.timeout_s),
         min_interval_s=_float("MIN_INTERVAL_S", Settings.min_interval_s),
+        judge_batch_size=int(_float("JUDGE_BATCH_SIZE", Settings.judge_batch_size)),
     )
     if not s.gemini_api_key:
         raise ConfigError(

@@ -1,0 +1,70 @@
+{
+  "run": "baseline",
+  "n": 40,
+  "overall": {
+    "n": 40,
+    "correct": 36,
+    "partial": 1,
+    "incorrect": 3,
+    "script_ok": 38
+  },
+  "by_type": {
+    "conceptual": {
+      "n": 11,
+      "correct": 10,
+      "partial": 1,
+      "incorrect": 0,
+      "script_ok": 11
+    },
+    "factual": {
+      "n": 15,
+      "correct": 14,
+      "partial": 0,
+      "incorrect": 1,
+      "script_ok": 15
+    },
+    "multi_hop": {
+      "n": 7,
+      "correct": 6,
+      "partial": 0,
+      "incorrect": 1,
+      "script_ok": 7
+    },
+    "unanswerable": {
+      "n": 7,
+      "correct": 6,
+      "partial": 0,
+      "incorrect": 1,
+      "script_ok": 5
+    }
+  },
+  "by_language": {
+    "en": {
+      "n": 22,
+      "correct": 19,
+      "partial": 1,
+      "incorrect": 2,
+      "script_ok": 22
+    },
+    "hi": {
+      "n": 11,
+      "correct": 11,
+      "partial": 0,
+      "incorrect": 0,
+      "script_ok": 9
+    },
+    "hi-Latn": {
+      "n": 7,
+      "correct": 6,
+      "partial": 0,
+      "incorrect": 1,
+      "script_ok": 7
+    }
+  },
+  "declined_answerable": 2,
+  "admitted_unanswerable": 6,
+  "n_unanswerable": 7,
+  "latency_p50_s": 2.72,
+  "latency_p95_s": 23.21,
+  "answer_tokens_total": 1843
+}

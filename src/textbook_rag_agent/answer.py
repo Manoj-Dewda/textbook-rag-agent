@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from textbook_rag_agent.evalset import EvalQuestion
 from textbook_rag_agent.llm import LLM, LLMError, QuotaExhausted
-from textbook_rag_agent.results import append_record, saved_ids
+from textbook_rag_agent.results import append_record, read_records
 
 ANSWER_SYSTEM = """\
 You are a study assistant for school students. You answer questions about the
@@ -30,6 +30,10 @@ Rules:
 - If the textbook does not cover the question, say plainly that the textbook
   does not give this information. Do not answer from general knowledge.
 """
+
+
+class MixedRunError(RuntimeError):
+    """A results file already holds answers from a different model."""
 
 
 class Mode(StrEnum):
@@ -71,7 +75,15 @@ def run_answers(
     One failure doesn't stop the run: it's logged and skipped, and the next
     run retries it.
     """
-    done = saved_ids(out, AnswerRecord)
+    saved = list(read_records(out, AnswerRecord))
+    other = {r.model for r in saved} - {llm.model}
+    if other:
+        # Mixing models would make the scores meaningless: refuse.
+        raise MixedRunError(
+            f"{out} already has answers from {sorted(other)}, not {llm.model}. "
+            "Use a new --run name, or delete the file to start over."
+        )
+    done = {r.id for r in saved}
     answered = failed = 0
     for q in questions:
         if q.id in done:
