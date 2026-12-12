@@ -75,8 +75,10 @@ def test_overlap_must_be_smaller_than_size():
 def test_index_name_reflects_settings():
     a = IndexConfig().name()
     b = IndexConfig(chunking=ChunkConfig(size=300, overlap=50)).name()
-    assert a == "paraphrase-multilingual-mpnet-base-v2__w200o50"
-    assert a != b
+    c = IndexConfig(use_prefixes=False).name()
+    assert a == "embeddinggemma-300m__w200o50"
+    assert c == "embeddinggemma-300m__w200o50__noprefix"
+    assert len({a, b, c}) == 3
 
 
 # ------------------------------------------------------------ hit scoring

@@ -115,13 +115,14 @@ def _report(run: str) -> int:
     return 0
 
 
-def _index_config(size: int, overlap: int, model: str | None):
+def _index_config(size: int, overlap: int, model: str | None, prefixes: bool = True):
     from textbook_rag_agent.chunk import ChunkConfig
     from textbook_rag_agent.index import DEFAULT_EMBEDDING, IndexConfig
 
     return IndexConfig(
         embedding_model=model or DEFAULT_EMBEDDING,
         chunking=ChunkConfig(size=size, overlap=overlap),
+        use_prefixes=prefixes,
     )
 
 
@@ -139,18 +140,29 @@ def _index(cfg) -> int:
     return 0
 
 
-def _eval_retrieval(cfg, evals: Path) -> int:
+def _eval_retrieval(cfg, evals: Path, method: str = "dense") -> int:
+    from textbook_rag_agent.book import CONCEPTS_OF_BIOLOGY, read_pages
+    from textbook_rag_agent.chunk import chunk_pages
     from textbook_rag_agent.index import Retriever
+    from textbook_rag_agent.keyword import BM25, hybrid
     from textbook_rag_agent.retrieval_eval import evaluate, report
 
-    retriever = Retriever(cfg)
-    try:
-        results = evaluate(retriever.search, load_eval_set(evals))
-    finally:
-        retriever.close()
-    out = RESULTS / "retrieval" / cfg.name()
+    questions = load_eval_set(evals)
+    bm25 = BM25(chunk_pages(read_pages(CONCEPTS_OF_BIOLOGY), cfg.chunking))
+    if method == "bm25":
+        name = f"bm25__{cfg.chunking.label()}"
+        results = evaluate(bm25.search, questions)
+    else:
+        retriever = Retriever(cfg)
+        try:
+            search = hybrid(retriever.search, bm25) if method == "hybrid" else retriever.search
+            results = evaluate(search, questions)
+        finally:
+            retriever.close()
+        name = cfg.name() + ("__hybrid" if method == "hybrid" else "")
+    out = RESULTS / "retrieval" / name
     out.mkdir(parents=True, exist_ok=True)
-    md = report(cfg.name(), results)
+    md = report(name, results)
     (out / "report.md").write_text(md, encoding="utf-8")
     (out / "results.jsonl").write_text(
         "".join(r.model_dump_json() + "\n" for r in results), encoding="utf-8"
@@ -191,8 +203,12 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--chunk-size", type=int, default=200, help="words per chunk")
         p.add_argument("--overlap", type=int, default=50, help="words shared between chunks")
         p.add_argument("--embedding-model", help="fastembed model name")
+        p.add_argument(
+            "--no-prefixes", action="store_true", help="experiment: embed without model prefixes"
+        )
         if name == "eval-retrieval":
             p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
+            p.add_argument("--search", choices=["dense", "bm25", "hybrid"], default="dense")
 
     args = parser.parse_args(argv)
     try:
@@ -205,10 +221,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "report":
             return _report(args.run)
         if args.command in ("index", "eval-retrieval"):
-            cfg = _index_config(args.chunk_size, args.overlap, args.embedding_model)
+            cfg = _index_config(
+                args.chunk_size, args.overlap, args.embedding_model, not args.no_prefixes
+            )
             if args.command == "index":
                 return _index(cfg)
-            return _eval_retrieval(cfg, args.evals)
+            return _eval_retrieval(cfg, args.evals, args.search)
     except Exception as e:
         from textbook_rag_agent.book import BookError
         from textbook_rag_agent.config import ConfigError

@@ -23,16 +23,19 @@ from textbook_rag_agent.chunk import Chunk, ChunkConfig
 
 INDEX_ROOT = Path("data/index")
 COLLECTION = "chunks"
-DEFAULT_EMBEDDING = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+# Chosen by measurement: docs/decisions/0006-embedding-model.md
+DEFAULT_EMBEDDING = "google/embeddinggemma-300m"
 
 
 class IndexConfig(BaseModel):
     embedding_model: str = DEFAULT_EMBEDDING
     chunking: ChunkConfig = ChunkConfig()
+    # Off only for the experiment that measures what the prefixes are worth.
+    use_prefixes: bool = True
 
     def name(self) -> str:
         model = re.sub(r"[^a-z0-9]+", "-", self.embedding_model.lower().split("/")[-1])
-        return f"{model}__{self.chunking.label()}"
+        return f"{model}__{self.chunking.label()}" + ("" if self.use_prefixes else "__noprefix")
 
 
 @dataclass(frozen=True)
@@ -41,21 +44,42 @@ class Hit:
     score: float  # cosine similarity: higher is closer
 
 
-class Embedder:
-    """Wraps fastembed. Queries and passages are embedded by separate methods
-    because some models expect different prefixes for each ("query: ...")."""
+# Some models were trained with a prefix telling them whether a text is a
+# question or a passage, and score worse without it. fastembed's query_embed /
+# passage_embed do NOT add these (checked in its source, version 0.9.1), so
+# we add them here, as each model's documentation specifies.
+_QWEN3 = (
+    "Instruct: Given a student's question, retrieve textbook passages that answer it\nQuery:",
+    "",
+)
+PREFIXES: dict[str, tuple[str, str]] = {  # model -> (query prefix, passage prefix)
+    "intfloat/multilingual-e5-large": ("query: ", "passage: "),
+    "google/embeddinggemma-300m": ("task: search result | query: ", "title: none | text: "),
+    "Qwen/Qwen3-Embedding-0.6B": _QWEN3,
+    "Qwen/Qwen3-Embedding-0.6B-Q": _QWEN3,
+}
 
-    def __init__(self, model: str, cache_dir: Path = Path("data/models")) -> None:
+
+class Embedder:
+    """Wraps fastembed, adding each model's query/passage prefixes."""
+
+    def __init__(
+        self, model: str, use_prefixes: bool = True, cache_dir: Path = Path("data/models")
+    ) -> None:
         from fastembed import TextEmbedding  # slow import; only when needed
 
         self.model = model
+        self.query_prefix, self.passage_prefix = (
+            PREFIXES.get(model, ("", "")) if use_prefixes else ("", "")
+        )
         self._m = TextEmbedding(model_name=model, cache_dir=str(cache_dir))
 
     def passages(self, texts: Sequence[str]) -> list[list[float]]:
-        return [v.tolist() for v in self._m.passage_embed(list(texts), batch_size=16)]
+        texts = [self.passage_prefix + t for t in texts]
+        return [v.tolist() for v in self._m.passage_embed(texts, batch_size=8)]
 
     def query(self, text: str) -> list[float]:
-        return next(iter(self._m.query_embed(text))).tolist()
+        return next(iter(self._m.query_embed(self.query_prefix + text))).tolist()
 
 
 def _client(path: Path):
@@ -68,7 +92,7 @@ def build_index(chunks: Sequence[Chunk], cfg: IndexConfig, log=print) -> Path:
     from qdrant_client import models
 
     path = INDEX_ROOT / cfg.name()
-    emb = Embedder(cfg.embedding_model)
+    emb = Embedder(cfg.embedding_model, cfg.use_prefixes)
     start = time.perf_counter()
     vectors = emb.passages([c.text for c in chunks])
     log(f"embedded {len(chunks)} chunks in {time.perf_counter() - start:.1f}s")
@@ -102,7 +126,7 @@ class Retriever:
         if not (path / "config.json").exists():
             raise FileNotFoundError(f"no index at {path}; build it with `textbook-rag-agent index`")
         self.cfg = cfg
-        self._emb = Embedder(cfg.embedding_model)
+        self._emb = Embedder(cfg.embedding_model, cfg.use_prefixes)
         self._client = _client(path)
 
     def search(self, query: str, k: int = 5) -> list[Hit]:

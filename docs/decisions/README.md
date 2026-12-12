@@ -11,3 +11,4 @@ changes an earlier one says so and links to it.
 | [0003](0003-answer-and-judge-model.md) | Use gemini-3.5-flash to answer and to judge (for now) |
 | [0004](0004-index-body-pages-only.md) | Index only the body pages of each chapter |
 | [0005](0005-free-tier-strategy.md) | Stay on the free tier: flash-lite answers, batched judging |
+| [0006](0006-embedding-model.md) | Use embeddinggemma-300m, dense search only |
