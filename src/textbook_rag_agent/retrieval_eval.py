@@ -5,7 +5,7 @@ pages the eval set says hold the answer:
 
 - hit@k: are the needed pages among the top k results? For factual and
   conceptual questions any listed page is enough; for multi-hop questions
-  every listed page must be covered (see evalset.py).
+  every fact needs one of its pages (EvalQuestion.page_groups).
 - MRR (mean reciprocal rank): 1/rank of the result where the question is first
   satisfied, averaged. 1.0 means always at rank 1; 0.5 means rank 2 on
   average. It rewards putting the right chunk first, not just somewhere.
@@ -27,14 +27,11 @@ KS = (1, 3, 5, 10)
 
 def satisfied_at(q: EvalQuestion, hits: Sequence[Hit]) -> int | None:
     """1-based rank at which the results first contain what `q` needs, or None."""
-    needed = {s.page for s in q.sources}
+    groups = q.page_groups()
     found: set[int] = set()
     for rank, h in enumerate(hits, start=1):
-        found |= needed & set(h.chunk.pages)
-        if q.type is QuestionType.MULTI_HOP:
-            if found == needed:
-                return rank
-        elif found:
+        found |= set(h.chunk.pages)
+        if all(g & found for g in groups):
             return rank
     return None
 

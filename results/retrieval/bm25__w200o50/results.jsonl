@@ -13,7 +13,7 @@
 {"id":"en-c-electron-microscope-live","language":"en","type":"conceptual","rank":2,"top_pages":[[71,72],[73,74],[72,73],[72],[83,84],[83,84],[82,83],[74,75],[72],[72]]}
 {"id":"en-c-plants-mitochondria","language":"en","type":"conceptual","rank":2,"top_pages":[[84,85],[143,144],[132],[84],[143,144],[85],[132,133],[83,84],[132,133],[135,136]]}
 {"id":"en-m-tap-water","language":"en","type":"multi_hop","rank":5,"top_pages":[[94],[84],[94],[76,77,78],[95],[85,86],[83,84],[94,95],[87,88],[88,89]]}
-{"id":"en-m-chloroplast-stages","language":"en","type":"multi_hop","rank":6,"top_pages":[[134,135],[135],[134],[143,144],[85],[84,85],[141],[140,141],[94],[142,143]]}
+{"id":"en-m-chloroplast-stages","language":"en","type":"multi_hop","rank":1,"top_pages":[[134,135],[135],[134],[143,144],[85],[84,85],[141],[140,141],[94],[142,143]]}
 {"id":"en-m-atp-two-organelles","language":"en","type":"multi_hop","rank":null,"top_pages":[[84,85],[143,144],[85],[83,84],[85],[143,144],[84],[91,92],[88,89],[83,84]]}
 {"id":"en-m-endosymbiosis","language":"en","type":"multi_hop","rank":4,"top_pages":[[84,85],[85],[84],[83,84],[85],[85,86],[143,144],[88,89],[92,93],[136,137]]}
 {"id":"hi-f-mitochondria","language":"hi","type":"factual","rank":null,"top_pages":[]}

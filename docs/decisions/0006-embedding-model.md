@@ -51,3 +51,8 @@ search only.
   portfolio project; check it before any commercial use.
 - Multi-hop questions remain weak at rank 1 (14%): one search rarely finds two
   different pages. Planned fix: the agent (phase 5) can search more than once.
+
+**Update (decision 0008):** multi-hop questions are now scored per fact,
+which raises every setup slightly (embeddinggemma: hit@1 76%, hit@5 100%,
+MRR 0.85). The ranking above did not change. Current numbers are in
+`results/retrieval/`.

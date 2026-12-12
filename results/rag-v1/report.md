@@ -23,10 +23,10 @@
 
 ## Retrieval and citations (checked in code)
 
-- Needed pages were in the excerpts: **26/33**
-- Cited the right pages: **18/33** (multi-hop: all needed pages)
+- Needed pages were in the excerpts: **28/33**
+- Cited the right pages: **21/33** (multi-hop: all needed pages)
 - Unanswerable questions that pointed to related pages: 0/7 (allowed: decision 0007)
 - Every cited page was one of the excerpts: **40/40**
-- Answerable questions not fully correct: 8 (6 search missed the page, 2 the model had the page but still missed)
+- Answerable questions not fully correct: 8 (5 search missed the page, 3 the model had the page but still missed)
 
 With 40 questions, one question is 2.5 points: differences of a few points between runs are noise, not progress.

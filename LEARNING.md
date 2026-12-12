@@ -459,3 +459,60 @@ checks can't catch it. Only the judge does.
 With one question per point, two questions is within noise. **On this eval
 set, agent v1 bought nothing over RAG and cost 2.5× the calls.** Agent v2 is
 judged next.
+
+### The multi-hop citation score was a broken ruler ([decision 0008](docs/decisions/0008-multi-hop-facts.md))
+
+"Cited all needed pages" was 3/7 for every version, so it looked like a
+stubborn model problem. Before changing any prompt, I read each miss
+against the book:
+
+| Question | Old rule required | Model cited | What the book shows |
+|---|---|---|---|
+| Chloroplast and the two stages | p. 84 + 135 | 134–135 | p. 135 alone states all of it |
+| ATP in two organelles | p. 97 + 140 | 140 | p. 140 covers both: "just as in the mitochondrion" |
+| Where oxygen comes from | p. 135 + 138 | 138 | p. 138 alone supports the answer given |
+| Nucleus makes ribosomes | p. 80 + 83 | 80 | "Ribosomes make proteins" isn't on p. 80: **a real miss** |
+
+Textbooks repeat facts, so "cite these exact pages" penalised supported
+answers. Now each multi-hop question lists its facts and every page that
+states each one; a citation passes when every fact has one of its pages.
+
+Rechecked, no API calls:
+
+| | Found the pages | Cited the right pages | Multi-hop cited (old rule) |
+|---|---|---|---|
+| RAG v1 | 28/33 | 21/33 | 4/7 (1/7) |
+| RAG v2 | 33/33 | 28/33 | 6/7 (3/7) |
+| Agent v1 | 33/33 | **30/33** | **7/7** (3/7) |
+| Agent v2 | 33/33 | 27/33 | 5/7 (3/7) |
+
+What the fixed ruler shows, which the broken one hid:
+- **Agent v1 cites best.** It searches once per part of the question, so
+  each fact arrives with its own page. Agent v2 starts from the RAG excerpts
+  and rarely searches again: cheaper (1.45 calls instead of 2.5), but it
+  cites less completely (5/7 instead of 7/7). **Prefetch traded citation
+  completeness for cost.** The old metric couldn't show this trade-off,
+  because every version scored 3/7.
+- The one real RAG v2 miss (ribosomes) is small and specific: a fact used in
+  the answer with no page cited for it.
+
+Rules I kept, because the problem was found by looking at results: facts
+come from the reference answers, pages only from reading the book's
+sentences (not keyword hits), the same rule applies to every run, and it
+went both ways (RuBP regeneration was missing and is now required).
+
+**Lesson:** when a metric doesn't move no matter what you change, suspect
+the metric. This was the second eval bug found by reading failures (the
+stomata question was the first).
+
+### Interview questions
+
+- *Your metric didn't move across three versions. What did you do?*
+  Read every failure against the source before changing the model. 3 of 4
+  were label errors: the fact was on the cited page too.
+- *Isn't changing labels after seeing results cheating?* It can be. So the
+  fix used only the book text, applied to every run equally, was documented
+  as a decision, and also made one label stricter.
+- *Why did the cheaper agent cite worse?* Searching per sub-question brings
+  a page for each fact. Starting from one shared top-5 makes the model reuse
+  what it already has.

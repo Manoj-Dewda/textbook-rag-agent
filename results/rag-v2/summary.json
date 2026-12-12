@@ -69,8 +69,8 @@
   "answer_tokens_total": 2246,
   "citations": {
     "n_answerable": 33,
-    "retrieved_ok": 32,
-    "cited_ok": 25,
+    "retrieved_ok": 33,
+    "cited_ok": 28,
     "n_unanswerable": 7,
     "unanswerable_with_related_pages": 1,
     "citations_in_excerpts": 40,

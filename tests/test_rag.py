@@ -48,6 +48,18 @@ def _q(type="factual", sources=(84,), id="q1"):
     )
 
 
+def _mq():
+    return EvalQuestion(
+        id="q1",
+        language="en",
+        type="multi_hop",
+        question="How do X and Y relate?",
+        reference_answer="ref",
+        sources=[{"book": "b", "chapter": "3", "page": p} for p in (84, 85, 90)],
+        facts=[{"claim": "fact X", "pages": [84, 85]}, {"claim": "fact Y", "pages": [90]}],
+    )
+
+
 # --------------------------------------------------------------- prompting
 
 
@@ -119,6 +131,12 @@ def _rec(cited, retrieved=((84,), (90,))):
         (_q("multi_hop", (84, 90)), _rec([84, 90]), (True, True, True)),
         (_q("multi_hop", (84, 90)), _rec([84]), (True, False, True)),
         (_q("multi_hop", (84, 95)), _rec([84]), (False, False, True)),
+        # multi-hop with facts: one page per fact is enough. Fact 1 is on
+        # 84 or 85, fact 2 only on 90.
+        (_mq(), _rec([85, 90], ((85,), (90,))), (True, True, True)),
+        (_mq(), _rec([84, 90], ((84, 85), (90,))), (True, True, True)),
+        (_mq(), _rec([84, 85], ((84, 85), (90,))), (True, False, True)),
+        (_mq(), _rec([85], ((85,),)), (False, False, True)),
         # unanswerable: no "right page" exists; citing a related page it saw
         # is allowed (decision 0007), citing one it never saw is not
         (_q("unanswerable", ()), _rec([]), (None, None, True)),

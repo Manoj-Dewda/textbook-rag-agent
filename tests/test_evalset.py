@@ -7,6 +7,9 @@ from textbook_rag_agent.cli import main
 from textbook_rag_agent.evalset import EvalSetError, QuestionType, load_eval_set
 
 SRC = {"book": "science-9", "chapter": "1", "page": 3}
+SRC4 = {**SRC, "page": 4}
+FACT_A = {"claim": "Water evaporates", "pages": [3]}
+FACT_B = {"claim": "Vapour condenses", "pages": [3, 4]}
 
 
 def _q(**overrides):
@@ -62,6 +65,24 @@ def test_unanswerable_needs_no_sources(tmp_path):
         ({"id": "Bad ID"}, "id"),
         ({"surprise": 1}, "surprise"),  # typos in field names are caught
         ({"sources": [{**SRC, "page": 0}]}, "page"),
+        ({"facts": [FACT_A, FACT_B]}, "only a multi_hop"),
+        ({"type": "multi_hop", "sources": [SRC, SRC4], "facts": [FACT_A]}, "two or more facts"),
+        (
+            {
+                "type": "multi_hop",
+                "sources": [SRC, SRC4],
+                "facts": [FACT_A, {**FACT_B, "pages": [9]}],
+            },
+            "must match source pages",
+        ),
+        (
+            {
+                "type": "multi_hop",
+                "sources": [SRC, SRC4],
+                "facts": [FACT_A, {**FACT_B, "pages": []}],
+            },
+            "pages",
+        ),
     ],
 )
 def test_rejects_bad_question_and_names_the_line(tmp_path, overrides, message):
@@ -107,3 +128,25 @@ def test_cli_fails_on_bad_file(tmp_path, capsys):
 def test_example_eval_file_is_valid():
     path = Path(__file__).parent.parent / "evals" / "questions.example.jsonl"
     assert len(load_eval_set(path)) >= 4
+
+
+def test_page_groups_follow_the_question_type(tmp_path):
+    rows = [
+        _q(id="f", sources=[SRC, SRC4]),
+        _q(id="m", type="multi_hop", sources=[SRC, SRC4]),
+        _q(id="mf", type="multi_hop", sources=[SRC, SRC4], facts=[FACT_A, FACT_B]),
+        _q(id="u", type="unanswerable", sources=[]),
+    ]
+    groups = {q.id: q.page_groups() for q in load_eval_set(_write(tmp_path, *rows))}
+    assert groups == {
+        "f": [{3, 4}],  # any page
+        "m": [{3}, {4}],  # no facts: every page
+        "mf": [{3}, {3, 4}],  # one page per fact
+        "u": [],
+    }
+
+
+def test_real_eval_set_gives_every_multi_hop_question_facts():
+    qs = load_eval_set(Path("evals/questions.jsonl"))
+    multi = [q for q in qs if q.type is QuestionType.MULTI_HOP]
+    assert multi and all(q.facts for q in multi)

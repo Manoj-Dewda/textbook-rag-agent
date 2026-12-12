@@ -109,7 +109,8 @@ class CitationChecks(BaseModel):
 
 def check_citations(q: EvalQuestion, a: AnswerRecord) -> CitationChecks:
     """Compare cited and retrieved pages with the pages the eval set says hold
-    the answer. Same "any page" / "all pages" rule as retrieval scoring."""
+    the answer: one page from every group (EvalQuestion.page_groups), the same
+    rule retrieval scoring uses."""
     if a.mode is Mode.CLOSED_BOOK:
         return CitationChecks(retrieved_ok=None, cited_ok=None, citations_in_excerpts=None)
     return _check(q, a).model_copy(update={"has_citations": bool(a.cited_pages)})
@@ -124,16 +125,10 @@ def _check(q: EvalQuestion, a: AnswerRecord) -> CitationChecks:
         # related page ("it doesn't give a dog's number; it gives humans' 46")
         # is wanted behaviour (decision 0007); it must still be a page it saw.
         return CitationChecks(retrieved_ok=None, cited_ok=None, citations_in_excerpts=in_excerpts)
-    needed = {s.page for s in q.sources}
-    if q.type is QuestionType.MULTI_HOP:
-        return CitationChecks(
-            retrieved_ok=needed <= given,
-            cited_ok=needed <= cited,
-            citations_in_excerpts=in_excerpts,
-        )
+    groups = q.page_groups()
     return CitationChecks(
-        retrieved_ok=bool(needed & given),
-        cited_ok=bool(needed & cited),
+        retrieved_ok=all(g & given for g in groups),
+        cited_ok=all(g & cited for g in groups),
         citations_in_excerpts=in_excerpts,
     )
 

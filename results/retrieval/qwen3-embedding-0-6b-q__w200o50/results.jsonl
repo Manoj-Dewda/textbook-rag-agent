@@ -13,8 +13,8 @@
 {"id":"en-c-electron-microscope-live","language":"en","type":"conceptual","rank":1,"top_pages":[[73,74],[72,73],[72],[71,72],[71,72],[72],[74,75],[72,73],[75],[76]]}
 {"id":"en-c-plants-mitochondria","language":"en","type":"conceptual","rank":2,"top_pages":[[84,85],[143,144],[144],[85],[131,132],[134],[83,84],[132],[83,84],[84]]}
 {"id":"en-m-tap-water","language":"en","type":"multi_hop","rank":3,"top_pages":[[95],[85,86],[94],[94,95],[84],[94],[76,77,78],[87,88],[91,92],[86,87]]}
-{"id":"en-m-chloroplast-stages","language":"en","type":"multi_hop","rank":4,"top_pages":[[134,135],[134],[135],[84,85],[85],[143,144],[138,139],[144],[142],[138,139]]}
-{"id":"en-m-atp-two-organelles","language":"en","type":"multi_hop","rank":null,"top_pages":[[84,85],[85],[85],[83,84],[144],[134],[143,144],[83,84],[84],[140]]}
+{"id":"en-m-chloroplast-stages","language":"en","type":"multi_hop","rank":1,"top_pages":[[134,135],[134],[135],[84,85],[85],[143,144],[138,139],[144],[142],[138,139]]}
+{"id":"en-m-atp-two-organelles","language":"en","type":"multi_hop","rank":10,"top_pages":[[84,85],[85],[85],[83,84],[144],[134],[143,144],[83,84],[84],[140]]}
 {"id":"en-m-endosymbiosis","language":"en","type":"multi_hop","rank":7,"top_pages":[[84,85],[85],[85],[84],[80],[80],[83,84],[83,84],[134],[88,89]]}
 {"id":"hi-f-mitochondria","language":"hi","type":"factual","rank":1,"top_pages":[[83,84],[82,83],[79],[88,89],[83,84],[85],[84,85],[79],[78,79],[85,86]]}
 {"id":"hi-f-photosynthesis-inputs","language":"hi","type":"factual","rank":10,"top_pages":[[138,139],[138],[137,138],[138,139],[144],[135],[131],[137],[134],[133,134]]}
@@ -24,10 +24,10 @@
 {"id":"hi-c-osmosis-diffusion","language":"hi","type":"conceptual","rank":1,"top_pages":[[93],[94],[92,93],[92],[94],[93,94],[98],[91,92],[94,95],[97]]}
 {"id":"hi-c-stomata-closed","language":"hi","type":"conceptual","rank":2,"top_pages":[[135],[142,143],[137,138],[134,135],[144],[142],[138],[137],[134],[85,86]]}
 {"id":"hi-m-atp-nadph-use","language":"hi","type":"multi_hop","rank":2,"top_pages":[[142],[140,141],[141,142],[139,140],[141],[140],[144],[135],[140,141],[138,139]]}
-{"id":"hi-m-oxygen-source","language":"hi","type":"multi_hop","rank":5,"top_pages":[[134],[138,139],[138,139],[144],[134,135],[135],[84,85],[85],[85],[137,138]]}
+{"id":"hi-m-oxygen-source","language":"hi","type":"multi_hop","rank":2,"top_pages":[[134],[138,139],[138,139],[144],[134,135],[135],[84,85],[85],[85],[137,138]]}
 {"id":"hil-f-fluid-mosaic","language":"hi-Latn","type":"factual","rank":1,"top_pages":[[89,90],[88,89],[90],[89],[76,77,78],[89],[90],[74,75],[78],[91,92]]}
 {"id":"hil-f-golgi","language":"hi-Latn","type":"factual","rank":1,"top_pages":[[81],[81],[81],[81,82],[88,89],[82,83],[79],[97],[78,79],[88,89]]}
 {"id":"hil-f-calvin-location","language":"hi-Latn","type":"factual","rank":1,"top_pages":[[134,135],[135],[142],[134],[140,141],[143,144],[141],[84,85],[138,139],[142,143]]}
 {"id":"hil-c-cholesterol","language":"hi-Latn","type":"conceptual","rank":1,"top_pages":[[90],[92],[78],[92],[89,90],[89],[91,92],[98],[90],[76,77,78]]}
 {"id":"hil-c-wavelength-energy","language":"hi-Latn","type":"conceptual","rank":1,"top_pages":[[136,137],[137],[136,137],[137,138],[138],[135,136],[138,139],[138,139],[144],[131]]}
-{"id":"hil-m-ribosome-making","language":"hi-Latn","type":"multi_hop","rank":3,"top_pages":[[80],[80,81],[82,83],[80],[83,84],[79,80],[88,89],[78,79],[79],[85]]}
+{"id":"hil-m-ribosome-making","language":"hi-Latn","type":"multi_hop","rank":2,"top_pages":[[80],[80,81],[82,83],[80],[83,84],[79,80],[88,89],[78,79],[79],[85]]}

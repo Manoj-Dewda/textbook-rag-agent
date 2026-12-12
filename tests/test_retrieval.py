@@ -112,6 +112,20 @@ def test_multi_hop_needs_every_page():
     assert satisfied_at(q, [_hit(80, 81), _hit(95)]) == 2
 
 
+def test_multi_hop_with_facts_needs_one_page_per_fact():
+    q = EvalQuestion(
+        id="q",
+        language="en",
+        type="multi_hop",
+        question="Question?",
+        reference_answer="A",
+        sources=[{"book": "b", "chapter": "3", "page": p} for p in (80, 81, 95)],
+        facts=[{"claim": "fact X", "pages": [80, 81]}, {"claim": "fact Y", "pages": [95]}],
+    )
+    assert satisfied_at(q, [_hit(81), _hit(70), _hit(95)]) == 3
+    assert satisfied_at(q, [_hit(80), _hit(81)]) is None
+
+
 def test_evaluate_skips_unanswerable_and_scores():
     qs = [
         _eq("factual", 80, id="a"),
