@@ -72,7 +72,7 @@
     "retrieved_ok": 26,
     "cited_ok": 18,
     "n_unanswerable": 7,
-    "unanswerable_no_citation": 7,
+    "unanswerable_with_related_pages": 0,
     "citations_in_excerpts": 40,
     "n": 40,
     "missed_by_search": 6,

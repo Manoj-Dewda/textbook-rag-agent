@@ -119,9 +119,11 @@ def _rec(cited, retrieved=((84,), (90,))):
         (_q("multi_hop", (84, 90)), _rec([84, 90]), (True, True, True)),
         (_q("multi_hop", (84, 90)), _rec([84]), (True, False, True)),
         (_q("multi_hop", (84, 95)), _rec([84]), (False, False, True)),
-        # unanswerable: correct to cite nothing
-        (_q("unanswerable", ()), _rec([]), (None, True, True)),
-        (_q("unanswerable", ()), _rec([84]), (None, False, True)),
+        # unanswerable: no "right page" exists; citing a related page it saw
+        # is allowed (decision 0007), citing one it never saw is not
+        (_q("unanswerable", ()), _rec([]), (None, None, True)),
+        (_q("unanswerable", ()), _rec([84]), (None, None, True)),
+        (_q("unanswerable", ()), _rec([99]), (None, None, False)),
     ],
 )
 def test_check_citations(q, rec, expected):
@@ -151,8 +153,9 @@ def _j(id, verdict, type="factual", retrieved_ok=True, cited_ok=True, in_excerpt
         answer_latency_s=1,
         answer_tokens=1,
         retrieved_ok=None if type == "unanswerable" else retrieved_ok,
-        cited_ok=cited_ok,
+        cited_ok=None if type == "unanswerable" else cited_ok,
         citations_in_excerpts=in_excerpts,
+        has_citations=type == "unanswerable",
     )
 
 
@@ -166,7 +169,7 @@ def test_report_splits_failures_by_cause():
     c = summarize("rag", js).citations
     assert c is not None
     assert (c.retrieved_ok, c.cited_ok, c.n_answerable) == (2, 1, 3)
-    assert (c.unanswerable_no_citation, c.n_unanswerable) == (1, 1)
+    assert (c.unanswerable_with_related_pages, c.n_unanswerable) == (1, 1)
     assert (c.citations_in_excerpts, c.n) == (3, 4)
     assert (c.missed_by_search, c.missed_by_model) == (1, 1)
     md = to_markdown(summarize("rag", js))
@@ -186,3 +189,15 @@ def test_closed_book_report_has_no_citation_section():
 def test_judge_output_schema_unchanged():
     # Saved judgements rely on these field names.
     assert set(JudgeOutput.model_fields) == {"reason", "says_not_in_book", "match"}
+
+
+def test_recheck_citations_updates_saved_judgements_without_changing_verdicts():
+    from textbook_rag_agent.judge import recheck_citations
+
+    q = _q("unanswerable", ())
+    old = _j("q1", Verdict.CORRECT, type="unanswerable").model_copy(
+        update={"cited_ok": False, "has_citations": False}  # stored under the old rule
+    )
+    (new,) = recheck_citations([q], [_rec([84])], [old])
+    assert (new.cited_ok, new.citations_in_excerpts, new.has_citations) == (None, True, True)
+    assert new.verdict is Verdict.CORRECT and new.reason == old.reason

@@ -97,12 +97,14 @@ class Judgement(BaseModel):
     retrieved_ok: bool | None = None  # were the needed pages in the excerpts?
     cited_ok: bool | None = None  # did it cite the right pages (or none, if unanswerable)?
     citations_in_excerpts: bool | None = None  # were all cited pages among the excerpts?
+    has_citations: bool = False
 
 
 class CitationChecks(BaseModel):
     retrieved_ok: bool | None
     cited_ok: bool | None
     citations_in_excerpts: bool | None
+    has_citations: bool = False
 
 
 def check_citations(q: EvalQuestion, a: AnswerRecord) -> CitationChecks:
@@ -110,13 +112,18 @@ def check_citations(q: EvalQuestion, a: AnswerRecord) -> CitationChecks:
     the answer. Same "any page" / "all pages" rule as retrieval scoring."""
     if a.mode is Mode.CLOSED_BOOK:
         return CitationChecks(retrieved_ok=None, cited_ok=None, citations_in_excerpts=None)
+    return _check(q, a).model_copy(update={"has_citations": bool(a.cited_pages)})
+
+
+def _check(q: EvalQuestion, a: AnswerRecord) -> CitationChecks:
     given = {p for c in a.retrieved for p in c.pages}
     cited = set(a.cited_pages)
     in_excerpts = cited <= given
     if q.type is QuestionType.UNANSWERABLE:
-        return CitationChecks(
-            retrieved_ok=None, cited_ok=not cited, citations_in_excerpts=in_excerpts
-        )
+        # No page holds the answer, so "right page" doesn't apply. Citing a
+        # related page ("it doesn't give a dog's number; it gives humans' 46")
+        # is wanted behaviour (decision 0007); it must still be a page it saw.
+        return CitationChecks(retrieved_ok=None, cited_ok=None, citations_in_excerpts=in_excerpts)
     needed = {s.page for s in q.sources}
     if q.type is QuestionType.MULTI_HOP:
         return CitationChecks(
@@ -254,3 +261,15 @@ def run_judging(
             log(f"  {j.id}: {j.verdict.value}")
         judged += len(js)
     return judged, failed
+
+
+def recheck_citations(
+    questions: Sequence[EvalQuestion], answers: Sequence[AnswerRecord], js: Sequence[Judgement]
+) -> list[Judgement]:
+    """Recompute the code-checked citation fields of saved judgements, e.g.
+    after a rule change. Verdicts are kept: no LLM call."""
+    q_by_id = {q.id: q for q in questions}
+    a_by_id = {a.id: a for a in answers}
+    return [
+        j.model_copy(update=check_citations(q_by_id[j.id], a_by_id[j.id]).model_dump()) for j in js
+    ]

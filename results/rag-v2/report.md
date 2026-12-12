@@ -25,7 +25,7 @@
 
 - Needed pages were in the excerpts: **32/33**
 - Cited the right pages: **25/33** (multi-hop: all needed pages)
-- Unanswerable questions answered with no citation: **6/7**
+- Unanswerable questions that pointed to related pages: 1/7 (allowed: decision 0007)
 - Every cited page was one of the excerpts: **40/40**
 - Answerable questions not fully correct: 1 (0 search missed the page, 1 the model had the page but still missed)
 

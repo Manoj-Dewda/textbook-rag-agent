@@ -192,6 +192,23 @@ def _eval_retrieval(cfg, evals: Path, method: str = "dense") -> int:
     return 0
 
 
+def _recheck_citations(run: str, evals: Path) -> int:
+    from textbook_rag_agent.answer import AnswerRecord
+    from textbook_rag_agent.judge import Judgement, recheck_citations
+    from textbook_rag_agent.results import read_records
+
+    path = RESULTS / run / "judged.jsonl"
+    js = list(read_records(path, Judgement))
+    answers = list(read_records(RESULTS / run / "answers.jsonl", AnswerRecord))
+    new = recheck_citations(load_eval_set(evals), answers, js)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("".join(j.model_dump_json() + "\n" for j in new), encoding="utf-8")
+    tmp.replace(path)  # atomic: never leaves a half-written file
+    changed = sum(a != b for a, b in zip(js, new, strict=True))
+    print(f"{path}: {changed}/{len(new)} judgements updated (verdicts unchanged)")
+    return 0
+
+
 CALIBRATION = Path("evals/judge-calibration")
 CALIBRATION_RUNS = ("baseline", "rag-v1", "rag-v2")
 
@@ -284,6 +301,10 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
             p.add_argument("--search", choices=["dense", "bm25", "hybrid"], default="dense")
 
+    p = sub.add_parser("recheck-citations", help="recompute citation checks (no LLM)")
+    p.add_argument("--run", required=True)
+    p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
+
     p = sub.add_parser("calibrate", help="check the judge against human labels")
     p.add_argument("action", choices=["make", "score"])
     p.add_argument("--size", type=int, default=40, help="make: items to label")
@@ -299,6 +320,8 @@ def main(argv: list[str] | None = None) -> int:
             return _judge(args.run, args.evals)
         if args.command == "report":
             return _report(args.run)
+        if args.command == "recheck-citations":
+            return _recheck_citations(args.run, args.evals)
         if args.command == "calibrate":
             if args.action == "make":
                 return _calibrate_make(args.size, args.evals)

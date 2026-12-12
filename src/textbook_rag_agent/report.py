@@ -47,7 +47,7 @@ class CitationStats(BaseModel):
     retrieved_ok: int  # needed pages were in the excerpts
     cited_ok: int  # cited the right pages
     n_unanswerable: int
-    unanswerable_no_citation: int
+    unanswerable_with_related_pages: int  # allowed (decision 0007); informational
     citations_in_excerpts: int  # of all questions
     n: int
     # Answerable questions not answered correctly, split by cause:
@@ -59,7 +59,7 @@ Summary.model_rebuild()
 
 
 def _citation_stats(js: Sequence[Judgement]) -> CitationStats | None:
-    rag = [j for j in js if j.cited_ok is not None]
+    rag = [j for j in js if j.citations_in_excerpts is not None]
     if not rag:
         return None
     ans = [j for j in rag if j.type is not QuestionType.UNANSWERABLE]
@@ -70,7 +70,7 @@ def _citation_stats(js: Sequence[Judgement]) -> CitationStats | None:
         retrieved_ok=sum(bool(j.retrieved_ok) for j in ans),
         cited_ok=sum(bool(j.cited_ok) for j in ans),
         n_unanswerable=len(unans),
-        unanswerable_no_citation=sum(bool(j.cited_ok) for j in unans),
+        unanswerable_with_related_pages=sum(j.has_citations for j in unans),
         citations_in_excerpts=sum(bool(j.citations_in_excerpts) for j in rag),
         n=len(rag),
         missed_by_search=sum(not j.retrieved_ok for j in wrong),
@@ -167,8 +167,8 @@ def _citation_lines(c: CitationStats | None) -> list[str]:
         "",
         f"- Needed pages were in the excerpts: **{c.retrieved_ok}/{c.n_answerable}**",
         f"- Cited the right pages: **{c.cited_ok}/{c.n_answerable}** (multi-hop: all needed pages)",
-        f"- Unanswerable questions answered with no citation: "
-        f"**{c.unanswerable_no_citation}/{c.n_unanswerable}**",
+        f"- Unanswerable questions that pointed to related pages: "
+        f"{c.unanswerable_with_related_pages}/{c.n_unanswerable} (allowed: decision 0007)",
         f"- Every cited page was one of the excerpts: **{c.citations_in_excerpts}/{c.n}**",
         f"- Answerable questions not fully correct: {c.missed_by_search + c.missed_by_model} "
         f"({c.missed_by_search} search missed the page, {c.missed_by_model} the model "

@@ -361,3 +361,49 @@ new blind batch labelled with the written rules (planned for agent answers).
 - **What's wrong with re-labelling after seeing the judge's answers?**
   It's anchored: the labeller tends toward the judge. Report it as adjudicated,
   not independent, and get a fresh blind sample for the real number.
+
+---
+
+## Phase 5 (in progress): the agent
+
+### First results (30 of 40 judged; judge quota ran out)
+
+On the same 30 questions: closed-book 92%, RAG v2 98%, agent 95%. The gap
+is one question: noise. The agent uses about 3× the input tokens of RAG v2.
+On this benchmark, the simpler pipeline is the better default.
+
+### Reading the traces
+
+- **Stomata question: the model had the facts but wouldn't combine them.**
+  The agent's second search returned "CO2 enters the leaf through the
+  stomata ... the site of the Calvin cycle". The book never states the
+  consequence in one sentence, and the strict "no general knowledge" rule
+  made the model refuse to reason. Fix: an explicit rule that combining facts
+  stated in the excerpts is allowed. Retested once: it now reasons to "less
+  CO2 reaches photosynthesis". One question is an anecdote; the full run
+  decides.
+- **Dog chromosome question: the agent did what decision 0007 asks** (says
+  the book doesn't give it, points to the numbers it does give), and the
+  citation metric marked it wrong. The metric was out of date with the
+  decision; fixed, and stored checks recomputed with `recheck-citations`
+  (no LLM, verdicts unchanged).
+- **Eval-set lesson:** that stomata question copies a question printed in
+  the textbook, so search finds the question instead of the answer.
+
+### A mistake worth remembering: test leakage
+
+The first fix put the stomata eval question into the agent prompt as an
+example. That's leakage: a prompt tuned on a test question makes the score
+on that question meaningless. Replaced with a general rule, no eval
+question in any prompt. Rule: **never tune on the test set; if you must
+iterate, hold out questions you don't look at.**
+
+### Interview questions
+
+- **Your agent didn't beat plain RAG. Was it a waste?**
+  No: it was measured, so the decision is evidence-based. Plain RAG stays the
+  default; the agent earns its cost where one search can't work (questions
+  spanning distant pages, follow-up questions, extra tools).
+- **What is test-set leakage, and how did it happen to you?**
+  Using a test question to shape the system. I used one as a prompt
+  example while debugging; caught it and replaced it with a general rule.

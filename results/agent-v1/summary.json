@@ -1,0 +1,74 @@
+{
+  "run": "agent-v1",
+  "n": 30,
+  "overall": {
+    "n": 30,
+    "correct": 28,
+    "partial": 1,
+    "incorrect": 1,
+    "script_ok": 30
+  },
+  "by_type": {
+    "conceptual": {
+      "n": 9,
+      "correct": 8,
+      "partial": 0,
+      "incorrect": 1,
+      "script_ok": 9
+    },
+    "factual": {
+      "n": 12,
+      "correct": 12,
+      "partial": 0,
+      "incorrect": 0,
+      "script_ok": 12
+    },
+    "multi_hop": {
+      "n": 5,
+      "correct": 4,
+      "partial": 1,
+      "incorrect": 0,
+      "script_ok": 5
+    },
+    "unanswerable": {
+      "n": 4,
+      "correct": 4,
+      "partial": 0,
+      "incorrect": 0,
+      "script_ok": 4
+    }
+  },
+  "by_language": {
+    "en": {
+      "n": 22,
+      "correct": 22,
+      "partial": 0,
+      "incorrect": 0,
+      "script_ok": 22
+    },
+    "hi": {
+      "n": 8,
+      "correct": 6,
+      "partial": 1,
+      "incorrect": 1,
+      "script_ok": 8
+    }
+  },
+  "declined_answerable": 1,
+  "admitted_unanswerable": 4,
+  "n_unanswerable": 4,
+  "latency_p50_s": 1.53,
+  "latency_p95_s": 51.45,
+  "answer_tokens_total": 2857,
+  "citations": {
+    "n_answerable": 26,
+    "retrieved_ok": 25,
+    "cited_ok": 20,
+    "n_unanswerable": 4,
+    "unanswerable_with_related_pages": 1,
+    "citations_in_excerpts": 30,
+    "n": 30,
+    "missed_by_search": 0,
+    "missed_by_model": 2
+  }
+}

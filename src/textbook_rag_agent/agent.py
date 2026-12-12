@@ -39,9 +39,14 @@ AGENT_SYSTEM = (
     ANSWER_SYSTEM
     + """
 You answer by using tools. You have no other access to the textbook.
-- search_textbook: find excerpts. Search again with different words if the
-  results don't answer the question, and search separately for each part of a
-  question that has several parts.
+- search_textbook: find excerpts. Search separately for each part of a
+  question that has several parts. If the results don't contain the answer,
+  don't repeat similar words: search for the underlying ideas instead. If an
+  excerpt only repeats the question, keep searching for the answer.
+- Reasoning is allowed: if facts stated in the excerpts together lead to the
+  answer, combine them and explain the steps. That is using the textbook, not
+  general knowledge. Only say the textbook doesn't give the information when
+  the excerpts don't contain the facts needed.
 - read_page: read a whole page when an excerpt is cut off.
 - final_answer: give the answer and the printed page numbers it is based on.
   Write it in the language and script of the question, even though the
