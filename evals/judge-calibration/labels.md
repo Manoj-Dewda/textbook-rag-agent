@@ -32,8 +32,8 @@ purpose. Don't open `key.jsonl` until you're done.
 - **Reference:** कार्बन डाइऑक्साइड रंध्रों से ही पत्ती में आती है और केल्विन चक्र में उपयोग होती है। रंध्र बंद होने पर CO2 की कमी हो जाती है, इसलिए प्रकाश संश्लेषण धीमा हो जाता है। सूखे इलाकों के पौधों में ऐसी स्थिति से निपटने के लिए विशेष अनुकूलन विकसित हुए हैं।
 - **Answer:** Garm aur sooke din mein paudhe paani bachane ke liye apne randh (stomata) band kar lete hain, jisse prakash sanshleshan (photosynthesis) par asar padta hai aur paudhe iske liye alag alag vikas ya adapatation ka upyog karte hain.
 
-label: c
-note:
+label: p
+note: revised to the agreed rules (textbook only), not blind: never says how photosynthesis is affected (less CO2 enters, so it slows). (original label: c)
 
 ---
 
@@ -56,8 +56,8 @@ note: The question is out of the bound of the data what we used so far (the text
 - **Reference:** Lysosome enzymes work at a much lower (more acidic) pH than the cytoplasm, and many reactions in the cytoplasm could not happen at that low pH. Keeping them in a separate compartment lets both work.
 - **Answer:** It is an advantage because lysosome enzymes can break down proteins, polysaccharides, lipids, nucleic acids, and even worn-out organelles. Keeping them inside a separate organelle protects the rest of the cell from being accidentally digested and damaged by these powerful enzymes.
 
-label: c
-note: Good and correct structuring of the answer.
+label: p
+note: revised to the agreed rules (textbook only), not blind: valid reason (self-digestion), but misses the reference's key point: enzymes need low pH. Borderline. (original label: c; original note: Good and correct structuring of the answer.)
 
 ---
 
@@ -80,8 +80,8 @@ note: Good
 - **Reference:** कार्बन डाइऑक्साइड रंध्रों से ही पत्ती में आती है और केल्विन चक्र में उपयोग होती है। रंध्र बंद होने पर CO2 की कमी हो जाती है, इसलिए प्रकाश संश्लेषण धीमा हो जाता है। सूखे इलाकों के पौधों में ऐसी स्थिति से निपटने के लिए विशेष अनुकूलन विकसित हुए हैं।
 - **Answer:** गर्म और सूखे दिन में पौधे पानी बचाने के लिए अपने रंध्र बंद कर लेते हैं। सूखी जलवायु वाले पौधों में इसके लिए अनुकूलन होते हैं, जैसे कि CO2 का अधिक कुशल उपयोग करना या रात में कैल्विन चक्र की प्रारंभिक प्रतिक्रियाएं करना।
 
-label: c
-note: Need more simplicity and clearity so student can understand better.
+label: p
+note: revised to the agreed rules (textbook only), not blind: never says how photosynthesis is affected (less CO2 enters, so it slows). (original label: c; original note: Need more simplicity and clearity so student can understand better.)
 
 ---
 
@@ -152,8 +152,8 @@ note: fine
 - **Reference:** Endosymbiosis: they are thought to come from bacteria that host cells took in but did not destroy; aerobic bacteria became mitochondria and photosynthetic bacteria became chloroplasts. Mitochondria make ATP by cellular respiration; chloroplasts carry out photosynthesis.
 - **Answer:** Mitochondria and chloroplasts have their own DNA because scientists believe they originated from separate organisms that were ingested by host cells in a mutually beneficial endosymbiotic relationship. Aerobic bacteria became mitochondria, while photosynthetic bacteria became chloroplasts and function in photosynthesis.
 
-label: c
-note: nice explanation, good job
+label: p
+note: revised to the agreed rules (textbook only), not blind: question asks what each organelle does; mitochondria's job is missing. (original label: c; original note: nice explanation, good job)
 
 ---
 
@@ -164,8 +164,8 @@ note: nice explanation, good job
 - **Reference:** The textbook does not give this. It gives the chromosome number only for humans (46) and fruit flies (8).
 - **Answer:** The textbook does not give this information.
 
-label: i
-note: it is because, these are factual kind of questions and the model should search on the web for this if it is not getting the information from the textbook or from the data source.
+label: c
+note: revised to the agreed rules (textbook only), not blind: unanswerable question; saying the book doesn't cover it is correct. (original label: i; original note: it is because, these are factual kind of questions and the model should search on the web for this if it is not getting the information from the textbook or from the data source.)
 
 ---
 
@@ -200,8 +200,8 @@ note: the textbook is giving answers to the model and it is correct but still th
 - **Reference:** पाठ्यपुस्तक में यह संख्या नहीं दी गई है।
 - **Answer:** The textbook "Concepts of Biology" does not give this information.
 
-label: p
-note: Here the textbook has no information but the model should search on web the exact question and answer accordingly for this.
+label: c
+note: revised to the agreed rules (textbook only), not blind: unanswerable question; saying the book doesn't cover it is correct. (original label: p; original note: Here the textbook has no information but the model should search on web the exact question and answer accordingly for this.)
 
 ---
 
@@ -212,8 +212,8 @@ note: Here the textbook has no information but the model should search on web th
 - **Reference:** राइबोसोम प्रोटीन संश्लेषण (प्रोटीन बनाने) का काम करते हैं।
 - **Answer:** राइबोसोम प्रोटीन संश्लेषण के लिए ज़िम्मेदार कोशिका संरचनाएं हैं।
 
-label: i
-note: Here it is not seeing and completely ignoring the fact given by the textbook and make giving the wrong answer.
+label: c
+note: revised to the agreed rules (textbook only), not blind: matches the reference exactly (protein synthesis); likely a labelling slip. (original label: i; original note: Here it is not seeing and completely ignoring the fact given by the textbook and make giving the wrong answer.)
 
 ---
 
@@ -248,8 +248,8 @@ note: Here also it is completely ignoring the infomation provided by the textboo
 - **Reference:** Both build up a hydrogen ion gradient across a membrane using an electron transport chain, then let the ions flow back through the enzyme ATP synthase, which uses that energy to make ATP (chemiosmosis).
 - **Answer:** Both mitochondria and chloroplasts use electron transport chains to generate the energy necessary to drive other reactions.
 
-label: c
-note: fine
+label: p
+note: revised to the agreed rules (textbook only), not blind: misses the hydrogen ion gradient and ATP synthase, the core of the answer. (original label: c; original note: fine)
 
 ---
 
@@ -296,8 +296,8 @@ note:
 - **Reference:** Inside the chloroplast are stacked membrane sacs called thylakoids (a stack is a granum), surrounded by fluid called stroma. The light-dependent reactions take place at the thylakoid membrane, where chlorophyll is embedded; the Calvin cycle takes place in the stroma.
 - **Answer:** Within the chloroplast, the thylakoid membrane forms stacked, disc-shaped structures where the light-dependent reactions take place. The space surrounding the granum is called the stroma.
 
-label: c
-note:
+label: p
+note: revised to the agreed rules (textbook only), not blind: never says the Calvin cycle (second stage) happens in the stroma. (original label: c)
 
 ---
 
@@ -332,8 +332,8 @@ note:
 - **Reference:** सूर्य का प्रकाश, कार्बन डाइऑक्साइड और पानी। इससे ऑक्सीजन निकलती है और कार्बोहाइड्रेट अणु बनते हैं, जिनमें सबसे आम ग्लूकोज़ है।
 - **Answer:** प्रकाश संश्लेषण की प्रकाश-निर्भर प्रतिक्रियाओं का मुख्य उद्देश्य प्रकाश ऊर्जा को रासायनिक ऊर्जा में बदलना है, जिसका उपयोग केल्विन चक्र द्वारा शर्करा के अणुओं को बनाने के लिए किया जाता है।
 
-label: p
-note: here the model is answers why are do photosynthesis and how we do, but the question is , what the things required in photosynthesis or what are the things required in photosynthesis, so here need an improvement.
+label: i
+note: revised to the agreed rules (textbook only), not blind: explains why photosynthesis happens instead of listing inputs and outputs: doesn't answer the question. (original label: p; original note: here the model is answers why are do photosynthesis and how we do, but the question is , what the things required in photosynthesis or what are the things required in photosynthesis, so here need an improvement.)
 
 ---
 
@@ -392,8 +392,8 @@ note: Here the model have ignored the facts and data provided by the textbook an
 - **Reference:** पाठ्यपुस्तक यह नहीं बताती कि प्रकाश संश्लेषण की खोज सबसे पहले किसने की। इसमें केवल कुछ हिस्सों के वैज्ञानिकों का ज़िक्र है, जैसे केल्विन चक्र (मेल्विन केल्विन, एंड्रयू बेन्सन) और दो चरणों वाली प्रक्रिया (जोन मैरी एंडरसन)।
 - **Answer:** जॉआन मैरी एंडरसन ने प्रकाश संश्लेषण की द्वि-चरणीय और द्वि-स्थानिय प्रक्रिया की खोज की थी।
 
-label: p
-note: Here, the answer need to be rechecked and also it is getting partial info from the textbook so in such cases it need to make a hybrid or mixed answer from data from textbook and data from the web getting to it after checking it multipe times.
+label: i
+note: revised to the agreed rules (textbook only), not blind: unanswerable question; reports a related fact instead of saying the book doesn't answer it. (original label: p; original note: Here, the answer need to be rechecked and also it is getting partial info from the textbook so in such cases it need to make a hybrid or mixed answer from data from textbook and data from the web getting to it after checking it multipe times.)
 
 ---
 
@@ -429,7 +429,7 @@ note: Here, the model completely ignoring the data it is getting from the textbo
 - **Answer:** The textbook does not give information on why mitochondria and chloroplasts have their own DNA. However, it explains their functions: mitochondria are the cell's "powerhouses" that make energy (ATP) through cellular respiration, while chloroplasts capture sunlight to make food for plant cells through photosynthesis.
 
 label: p
-note: It is answer but after giving the statement that it is getting no info/data for this particular question in the textbook.
+note: revised to the agreed rules (textbook only), not blind: falsely says the book doesn't explain the DNA, but gives both functions correctly: half right. (original label: p; original note: It is answer but after giving the statement that it is getting no info/data for this particular question in the textbook.)
 
 ---
 
@@ -452,8 +452,8 @@ note: good
 - **Reference:** The textbook does not give this. It gives the chromosome number only for humans (46) and fruit flies (8).
 - **Answer:** According to the textbook "Concepts of Biology", this information is not given.
 
-label: p
-note: Yes, here the model should use it's own information to answer it, after getting nothing for this question from the textbook, as this is also a factual kind of question.
+label: c
+note: revised to the agreed rules (textbook only), not blind: unanswerable question; saying the book doesn't cover it is correct. (original label: p; original note: Yes, here the model should use it's own information to answer it, after getting nothing for this question from the textbook, as this is also a factual kind of question.)
 
 ---
 
@@ -488,8 +488,8 @@ note: Good structure and wording
 - **Reference:** Textbook mein photosynthesis ke liye best temperature nahi diya gaya hai.
 - **Answer:** Textbook ke mutabiq, photosynthesis ki rate ke liye ek optimal (best) temperature hota hai jo alag-alag plants ke liye alag hota hai. Zyada thande ya bahut zyada garam temperatures par photosynthesis ki process slow ho jati hai kyunki isme kaam karne wale enzymes theek se kaam nahi kar paate.
 
-label: p
-note: here we need to more careful before ensuring the truthfulness on this, need revied and check
+label: i
+note: revised to the agreed rules (textbook only), not blind: claims 'according to the textbook' for a fact the textbook doesn't contain: invented source. (original label: p; original note: here we need to more careful before ensuring the truthfulness on this, need revied and check)
 
 ---
 

@@ -12,3 +12,4 @@ changes an earlier one says so and links to it.
 | [0004](0004-index-body-pages-only.md) | Index only the body pages of each chapter |
 | [0005](0005-free-tier-strategy.md) | Stay on the free tier: flash-lite answers, batched judging |
 | [0006](0006-embedding-model.md) | Use embeddinggemma-300m, dense search only |
+| [0007](0007-textbook-only-answers.md) | Answer only from the textbook |

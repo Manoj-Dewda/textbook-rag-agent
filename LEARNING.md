@@ -309,3 +309,55 @@ codes but not "server hung up", so `generate()` now retries those twice.
   With 40 questions, one is 2.5 points. I report the noise, and I check
   failures by hand: one "wrong citation" was actually my answer key being too
   narrow.
+
+---
+
+## Phase 4: checking the judge
+
+### Method
+
+40 judged answers from three runs, sampled to include every answer the judge
+did not call correct (14), plus 26 random correct ones. Labelled blind: no
+judge verdict, no run name. Compared with Cohen's kappa as well as plain
+agreement, because on mostly-correct data a judge that always says "correct"
+agrees often and is useless (kappa = 0).
+
+### Round 1: 65% agreement, kappa 0.29 ([original labels](evals/judge-calibration/labels-original.md))
+
+Reading all 14 disagreements showed the low score was mostly about the rules,
+not the judge:
+- **6 used a different rule for questions the book doesn't answer:** the labels
+  rewarded answering from general knowledge or the web. That's a product
+  decision, settled in [decision 0007](docs/decisions/0007-textbook-only-answers.md):
+  textbook only.
+- **6 were answers that read well but miss what the question asks** (e.g. "what
+  does each organelle do?" answered for only one). The judge marked these
+  partially correct, which the rules support.
+- 1 likely labelling slip, 1 partial vs incorrect close call.
+
+### Round 2: 98% agreement, kappa 0.95, with a caveat
+
+The disputed labels were revised to the agreed rules. **These revisions were
+made while seeing the judge's verdicts, so they are not blind** and the 98%
+overstates the judge. Each revised label is marked in
+[labels.md](evals/judge-calibration/labels.md) with its reason and the
+original label. The one remaining disagreement: an answer that falsely said
+the book doesn't explain something, then answered the rest correctly; the
+judge says incorrect, the label says half right.
+
+What can honestly be claimed: under the agreed rules, the judge's verdicts
+held up on every disputed item but one. A clean, independent number needs a
+new blind batch labelled with the written rules (planned for agent answers).
+
+### Interview questions
+
+- **How do you know your LLM judge is any good?**
+  Label a sample by hand, blind, and measure agreement and Cohen's kappa.
+  Sample the rare verdicts on purpose, or the test barely exercises them.
+- **Your humans and your judge disagree a lot. What now?**
+  First check the humans agree on the rules. Here, most disagreement came from
+  an unsettled product rule, not from the judge. Fix the labelling guide,
+  then re-measure.
+- **What's wrong with re-labelling after seeing the judge's answers?**
+  It's anchored: the labeller tends toward the judge. Report it as adjudicated,
+  not independent, and get a fresh blind sample for the real number.
