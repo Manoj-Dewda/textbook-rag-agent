@@ -435,3 +435,27 @@ searches further when they fall short.
   thing to fix, measured on its own.
 - Accuracy needs the judge, whose daily quota is used up. No further prompt
   changes until it's measured.
+
+### Agent v1: all 40 judged
+
+| | Correct | Partly | Incorrect |
+|---|---|---|---|
+| Closed book | 36 | 1 | 3 |
+| RAG v2 | **38** | 1 | 1 |
+| Agent v1 | 37 | 1 | 2 |
+
+Agent v1 and RAG v2 differ on only two questions, both in agent v1's
+disfavour:
+- `hi-c-stomata-closed`: RAG v2 partly right, agent v1 wrong. This is the
+  reasoning-across-pages question that agent v2's prompt rule targets.
+- `hi-m-atp-nadph-use`: agent v1 left out RuBP regeneration.
+
+Both failed `hi-u-photosynthesis-discoverer`, an unanswerable question.
+Each one named a scientist the book mentions instead of saying the book
+doesn't say who discovered photosynthesis first. "Related page, wrong
+claim" is a separate failure from inventing a citation, and the citation
+checks can't catch it. Only the judge does.
+
+With one question per point, two questions is within noise. **On this eval
+set, agent v1 bought nothing over RAG and cost 2.5× the calls.** Agent v2 is
+judged next.
