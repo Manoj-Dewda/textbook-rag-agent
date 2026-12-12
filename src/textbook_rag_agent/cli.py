@@ -123,8 +123,13 @@ def _report(run: str) -> int:
     if not js:
         print(f"error: no judgements in {judged}; run `judge` first", file=sys.stderr)
         return 1
+    from textbook_rag_agent.answer import AnswerRecord
+    from textbook_rag_agent.report import agent_markdown, agent_stats
+
     s = summarize(run, js)
-    md = to_markdown(s)
+    md = to_markdown(s) + agent_markdown(
+        agent_stats(list(read_records(RESULTS / run / "answers.jsonl", AnswerRecord)))
+    )
     (RESULTS / run / "report.md").write_text(md, encoding="utf-8")
     (RESULTS / run / "summary.json").write_text(s.model_dump_json(indent=2) + "\n", "utf-8")
     print(md)

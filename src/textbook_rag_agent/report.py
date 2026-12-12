@@ -7,6 +7,7 @@ from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel
 
+from textbook_rag_agent.answer import AnswerRecord, Mode
 from textbook_rag_agent.evalset import QuestionType
 from textbook_rag_agent.judge import Judgement, Verdict
 
@@ -173,3 +174,53 @@ def _citation_lines(c: CitationStats | None) -> list[str]:
         f"({c.missed_by_search} search missed the page, {c.missed_by_model} the model "
         "had the page but still missed)",
     ]
+
+
+class AgentStats(BaseModel):
+    n: int
+    llm_calls_mean: float
+    llm_calls_max: int
+    searches_mean: float
+    read_pages: int  # total read_page calls
+    tool_errors: int
+    forced_finishes: int  # hit the step limit
+    multi_search: int  # questions with 2+ searches
+    input_tokens_mean: float
+
+
+def agent_stats(answers: Sequence[AnswerRecord]) -> AgentStats | None:
+    ag = [a for a in answers if a.mode is Mode.AGENT]
+    if not ag:
+        return None
+    searches = [sum(s.tool == "search_textbook" for s in a.steps) for a in ag]
+    return AgentStats(
+        n=len(ag),
+        llm_calls_mean=round(sum(a.llm_calls for a in ag) / len(ag), 2),
+        llm_calls_max=max(a.llm_calls for a in ag),
+        searches_mean=round(sum(searches) / len(ag), 2),
+        read_pages=sum(s.tool == "read_page" for a in ag for s in a.steps),
+        tool_errors=sum(not s.ok for a in ag for s in a.steps),
+        forced_finishes=sum(bool(a.steps) and a.steps[-1].result == "(forced)" for a in ag),
+        multi_search=sum(n >= 2 for n in searches),
+        input_tokens_mean=round(sum(a.input_tokens for a in ag) / len(ag)),
+    )
+
+
+def agent_markdown(st: AgentStats | None) -> str:
+    if st is None:
+        return ""
+    return "\n".join(
+        [
+            "",
+            "## Agent behaviour",
+            "",
+            f"- LLM calls per question: mean {st.llm_calls_mean}, max {st.llm_calls_max}",
+            f"- Searches per question: mean {st.searches_mean}; "
+            f"{st.multi_search}/{st.n} questions searched more than once",
+            f"- read_page calls: {st.read_pages}",
+            f"- Tool errors returned to the model: {st.tool_errors}",
+            f"- Hit the step limit (forced answer): {st.forced_finishes}/{st.n}",
+            f"- Input tokens per question: mean {st.input_tokens_mean:,.0f}",
+            "",
+        ]
+    )

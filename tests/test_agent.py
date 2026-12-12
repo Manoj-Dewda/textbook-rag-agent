@@ -122,3 +122,21 @@ def test_no_final_answer_after_forcing_is_an_error():
 def test_turn_without_tool_call_is_an_error():
     with pytest.raises(LLMError, match="no tool call"):
         _run([[]])
+
+
+def test_agent_stats():
+    from textbook_rag_agent.report import agent_markdown, agent_stats
+
+    _, a = _run(
+        [
+            [("search_textbook", {"query": "cell wall"})],
+            [("search_textbook", {"query": "cellulose"}), ("read_page", {"page": 999})],
+            [("final_answer", {"answer": "Cellulose.", "cited_pages": [70]})],
+        ]
+    )
+    _, b = _run([[("final_answer", {"answer": "x", "cited_pages": []})]])
+    st = agent_stats([a, b])
+    assert (st.n, st.llm_calls_max, st.searches_mean, st.multi_search) == (2, 3, 1.0, 1)
+    assert (st.read_pages, st.tool_errors, st.forced_finishes) == (1, 1, 0)
+    assert "1/2 questions searched more than once" in agent_markdown(st)
+    assert agent_stats([a.model_copy(update={"mode": Mode.RAG})]) is None
