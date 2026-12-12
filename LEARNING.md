@@ -407,3 +407,31 @@ iterate, hold out questions you don't look at.**
 - **What is test-set leakage, and how did it happen to you?**
   Using a test question to shape the system. I used one as a prompt
   example while debugging; caught it and replaced it with a general rule.
+
+### Agent v2: start from the RAG excerpts (judge-free numbers; accuracy pending)
+
+After an independent review (7 bugs fixed: stats miscount, missing call ids,
+history corruption on a failed request, no retry for an empty turn, and
+edge cases), agent v2 starts from the same top-5 excerpts as RAG and only
+searches further when they fall short.
+
+| | RAG v2 | agent v1 | agent v2 |
+|---|---|---|---|
+| LLM calls per question | 1 | 2.5 | **1.45** |
+| Median latency | 1.33 s | 1.56 s | **1.09 s** |
+| Input tokens per question | **1,657** | 4,470 | 4,166 |
+| Needed page found | 32/33 | 32/33 | 32/33 |
+| Cited the right pages | 25/33 | 26/33 | 25/33 |
+| Multi-hop: cited all needed pages | 3/7 | 3/7 | 3/7 |
+| Right script | 39/40 | 39/40 | **40/40** |
+| Invented citations | 0 | 0 | 0 |
+
+- Prefetch cut LLM calls by 42%: most questions are now answered in one step.
+- **Tokens stay ~2.5× RAG's even at ~1 call**, because every agent call also
+  carries the tool declarations and the longer agent instructions. Cost isn't
+  only the number of calls.
+- Multi-hop citation completeness didn't move in any version: the model cites
+  the page of its main fact, not every page it combined. That's the next
+  thing to fix, measured on its own.
+- Accuracy needs the judge, whose daily quota is used up. No further prompt
+  changes until it's measured.
