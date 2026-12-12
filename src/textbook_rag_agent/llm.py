@@ -70,6 +70,18 @@ class LLM(Protocol):
     ) -> LLMResult: ...
 
 
+NETWORK_RETRIES = 2
+
+
+def is_dropped_connection(e: BaseException) -> bool:
+    """True for connection-level failures (server hung up, reset, refused).
+
+    The SDK retries HTTP error codes but not these. It can run on httpx or
+    httpx2, so match the shared base class by name instead of importing one.
+    """
+    return any(c.__name__ == "TransportError" for c in type(e).__mro__)
+
+
 class GeminiLLM:
     def __init__(
         self,
@@ -86,9 +98,9 @@ class GeminiLLM:
         self._last_call = 0.0
         self._lock = threading.Lock()
         self._rate_limit_retries = rate_limit_retries
-        # The SDK retries timeouts and server errors itself, with exponential
-        # backoff. We configure it instead of writing our own. Rate limits
-        # (429) are handled in generate().
+        # The SDK retries server errors itself, with exponential backoff. We
+        # configure it instead of writing our own. Rate limits (429) and dropped
+        # connections are handled in generate().
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
@@ -118,7 +130,9 @@ class GeminiLLM:
             config.response_mime_type = "application/json"
             config.response_json_schema = json_schema
 
-        for attempt in range(self._rate_limit_retries + 1):
+        network_failures = 0
+        attempt = 0
+        while True:
             self._pace()
             start = time.perf_counter()
             try:
@@ -137,7 +151,12 @@ class GeminiLLM:
                 if attempt == self._rate_limit_retries:
                     raise LLMError(f"{self.model}: still rate-limited after retries") from e
                 time.sleep(delay if delay is not None else 2.0 * 2**attempt)
-            except Exception as e:  # network errors that outlasted the SDK's retries
+                attempt += 1
+            except Exception as e:
+                if is_dropped_connection(e) and network_failures < NETWORK_RETRIES:
+                    network_failures += 1
+                    time.sleep(2.0 * network_failures)
+                    continue
                 raise LLMError(f"{self.model}: {type(e).__name__}: {e}") from e
         latency = time.perf_counter() - start
 

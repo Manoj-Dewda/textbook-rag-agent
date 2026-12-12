@@ -233,3 +233,79 @@ Every one of these points to a specific fix, measured in phase 3.
   Ask for them as structured output (a list of page numbers), not in free text,
   and verify them in code against the pages retrieved and the pages known to
   hold the answer.
+
+---
+
+## Phase 3: better search, then RAG v2
+
+### Retrieval experiments
+
+Eight setups measured with `eval-retrieval` (free, seconds each). Full table
+and reasoning: [decision 0006](docs/decisions/0006-embedding-model.md).
+Winner: `embeddinggemma-300m` with its query/passage prefixes. The right page
+now comes first for 73% of questions (was 42%), Hindi 67% (was 0%).
+
+Lessons:
+- **The embedding model was the biggest lever.** No prompt change could have
+  fixed Hindi search.
+- **Read the model card, then read the library source.** The prefixes are
+  documented but fastembed doesn't add them; only its source showed that.
+- **Hybrid search (BM25 + embeddings, merged by RRF) helps a weak model, not a
+  strong one.** Keyword search can't match Hindi questions to English text.
+
+### Two prompt fixes
+
+- **Page markers inside excerpts** (`[p. 71] … [p. 72] …`), so the model sees
+  which sentence is on which page. The embedded text is unchanged: search
+  scores stayed identical, which proves the change only affects the model.
+- **Explicit script instruction** in the RAG prompt (not the system prompt, so
+  the baseline comparison stays fair).
+
+### Results
+
+| | closed-book | RAG v1 | **RAG v2** |
+|---|---|---|---|
+| Accuracy | 91% | 85% | **96%** |
+| Wrongly declined answerable questions | 2/33 | 3/33 | **0/33** |
+| Hindi answers in the right script | most | 4/11 | **10/11** |
+| Needed page in the excerpts | n/a | 26/33 | **32/33** |
+| Cited the right pages | impossible | 18/33 | **25/33** |
+| Invented citations | n/a | 0/40 | **0/40** |
+| Median latency | 2.7 s | 1.1 s | 1.3 s |
+
+The gap from RAG v1 to v2 is 11 points, about 4–5 questions; from closed-book
+it's 2 questions, which is within noise for 40 questions. The difference
+that matters isn't the score: **every RAG v2 answer points to a page a student
+can check, and none points to a page it wasn't given.**
+
+### Reading the 8 citation misses (checked against the book text)
+
+- **3 multi-hop answers cited only one of the two needed pages.** The answer was
+  right; the citation was incomplete.
+- **3 cited a neighbouring page** (e.g. the inputs of photosynthesis are on
+  PDF p. 133; the model cited 132). Genuine errors.
+- **1 was our answer key being too narrow:** thylakoids are described on both
+  p. 84 and p. 134; the model cited 134, the key only lists 84.
+- **1 trap question:** "Who first discovered photosynthesis?" The book doesn't
+  say, but it names who discovered the *two-stage process*. The model reported
+  that fact accurately instead of saying the book doesn't answer the question
+  asked. The judge marked it incorrect. A close call, saved for judge calibration
+  in phase 4.
+
+Also: one question failed on a dropped connection. The SDK retries HTTP error
+codes but not "server hung up", so `generate()` now retries those twice.
+
+### Interview questions
+
+- **How did you pick an embedding model?**
+  Measured 5 models and 3 search setups on the same labelled questions with
+  hit@k and MRR, before spending any LLM calls; picked by data and wrote the
+  decision down with the alternatives.
+- **What is hybrid search, and did you use it?**
+  Keyword (BM25) and embedding search merged by Reciprocal Rank Fusion. I built
+  and measured it: it helped a weak model by 10 points but added nothing to the
+  strong one, so it's off. Measured, not assumed.
+- **Why is your accuracy number not the whole story?**
+  With 40 questions, one is 2.5 points. I report the noise, and I check
+  failures by hand: one "wrong citation" was actually my answer key being too
+  narrow.

@@ -106,6 +106,35 @@ def test_rate_limit_gives_up_after_retries(monkeypatch):
     assert models.calls == 3
 
 
+class TransportError(Exception):  # stands in for httpx/httpx2.TransportError
+    pass
+
+
+class RemoteProtocolError(TransportError):
+    pass
+
+
+def test_dropped_connection_is_retried(monkeypatch):
+    g, models, sleeps = _gemini([RemoteProtocolError("disconnected"), _Response()], monkeypatch)
+    assert g.generate(system="s", prompt="p").text == "hi"
+    assert models.calls == 2
+    assert sleeps == [2.0]
+
+
+def test_dropped_connection_gives_up_after_retries(monkeypatch):
+    g, models, _ = _gemini([RemoteProtocolError("disconnected")] * 3, monkeypatch)
+    with pytest.raises(LLMError, match="RemoteProtocolError"):
+        g.generate(system="s", prompt="p")
+    assert models.calls == 3
+
+
+def test_other_exceptions_are_not_retried(monkeypatch):
+    g, models, _ = _gemini([ValueError("bug")], monkeypatch)
+    with pytest.raises(LLMError, match="ValueError"):
+        g.generate(system="s", prompt="p")
+    assert models.calls == 1
+
+
 def test_other_errors_are_not_retried_here(monkeypatch):
     g, models, _ = _gemini([_err(400, "bad request")], monkeypatch)
     with pytest.raises(LLMError, match="HTTP 400"):

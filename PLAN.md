@@ -8,7 +8,7 @@ down the decision.** A phase is done only when it has a number and a note.
 | 0 | Setup and eval set | Project structure, CI, why evals come first | Repo, tests, CI, 40 hand-written questions | done |
 | 1 | Baseline (no retrieval) | Why plain LLMs make things up | The score to beat | done (91%) |
 | 2 | RAG v1 | Loading PDFs, chunking, embeddings, vector DB, citations | Grounded answers; recall@k | done (85%, 0 invented citations) |
-| 3 | Retrieval experiments | Chunk size, hybrid search, re-ranking | Results table; best setup chosen by data | next |
+| 3 | Retrieval experiments | Chunk size, hybrid search, re-ranking | Results table; best setup chosen by data | done (96%, decision 0006) |
 | 4 | Answer evals | LLM-as-a-judge, checking the judge against hand labels | Groundedness and correctness scores | |
 | 5 | Agent | Tool-calling loop written by hand; structured output; memory; failure handling; logs | Study agent with 2–3 tools | |
 | 6 | Indian languages | Hindi questions; roman-script input; optional Bodhan tools | Scores per language | |
