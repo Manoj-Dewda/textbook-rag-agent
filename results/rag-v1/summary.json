@@ -1,0 +1,81 @@
+{
+  "run": "rag-v1",
+  "n": 40,
+  "overall": {
+    "n": 40,
+    "correct": 32,
+    "partial": 4,
+    "incorrect": 4,
+    "script_ok": 33
+  },
+  "by_type": {
+    "conceptual": {
+      "n": 11,
+      "correct": 10,
+      "partial": 1,
+      "incorrect": 0,
+      "script_ok": 9
+    },
+    "factual": {
+      "n": 15,
+      "correct": 11,
+      "partial": 0,
+      "incorrect": 4,
+      "script_ok": 13
+    },
+    "multi_hop": {
+      "n": 7,
+      "correct": 4,
+      "partial": 3,
+      "incorrect": 0,
+      "script_ok": 6
+    },
+    "unanswerable": {
+      "n": 7,
+      "correct": 7,
+      "partial": 0,
+      "incorrect": 0,
+      "script_ok": 5
+    }
+  },
+  "by_language": {
+    "en": {
+      "n": 22,
+      "correct": 18,
+      "partial": 3,
+      "incorrect": 1,
+      "script_ok": 22
+    },
+    "hi": {
+      "n": 11,
+      "correct": 8,
+      "partial": 1,
+      "incorrect": 2,
+      "script_ok": 4
+    },
+    "hi-Latn": {
+      "n": 7,
+      "correct": 6,
+      "partial": 0,
+      "incorrect": 1,
+      "script_ok": 7
+    }
+  },
+  "declined_answerable": 3,
+  "admitted_unanswerable": 7,
+  "n_unanswerable": 7,
+  "latency_p50_s": 1.09,
+  "latency_p95_s": 5.56,
+  "answer_tokens_total": 2098,
+  "citations": {
+    "n_answerable": 33,
+    "retrieved_ok": 26,
+    "cited_ok": 18,
+    "n_unanswerable": 7,
+    "unanswerable_no_citation": 7,
+    "citations_in_excerpts": 40,
+    "n": 40,
+    "missed_by_search": 6,
+    "missed_by_model": 2
+  }
+}

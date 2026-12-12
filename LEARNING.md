@@ -187,3 +187,49 @@ book actually says.
   Read the error: a short "retry in 4 s" means wait and retry with backoff; a
   daily quota means stop and resume later, keeping finished results on disk so
   nothing is paid for twice.
+
+---
+
+## Phase 2: RAG v1, and reading its failures
+
+### Results ([report](results/rag-v1/report.md))
+
+| | closed-book | RAG v1 |
+|---|---|---|
+| Accuracy | 91% | 85% |
+| Trap questions: "the book doesn't say" | 6/7 (partly luck) | **7/7, with no citations** |
+| Correct answers that cite the page | impossible | 18/33 |
+| Invented citations | n/a | **0/40** |
+| Median latency | 2.7 s | 1.1 s |
+
+The accuracy difference is about 2 questions: within noise for 40 questions.
+The important part is *why* answers fail.
+
+### Failure analysis
+
+1. **Search is the bottleneck: 6 of the 8 wrong answers had no right page in
+   the excerpts.** When the page isn't there, the model obeys its rules and
+   says "the textbook doesn't give this" (plant cell wall, fluid mosaic model,
+   mitochondria in Hindi). Closed-book got these right from general knowledge.
+   RAG trades "answers from memory" for "answers only from the book", so search
+   must be good enough to make that trade worth it.
+2. **Hindi answers came back in romanized Hindi** (4/11 in the right script).
+   With English excerpts, the model drifts away from Devanagari. That's a prompt
+   problem.
+3. **Citations are off by one page.** A chunk crossing a page break was labelled
+   "pp. 60-61", and the model cited the first page while the fact was on the
+   second (cell-word cited 74, answer on 75). The fix is to mark page breaks
+   *inside* the chunk text.
+
+Every one of these points to a specific fix, measured in phase 3.
+
+### Interview questions
+
+- **Your RAG system scored lower than the plain LLM. What do you do?**
+  Split failures by cause. Here 6 of 8 were retrieval misses, so the fix is
+  search (better multilingual embeddings, translating the query, hybrid
+  search), not the prompt or the model.
+- **How do you make citations checkable?**
+  Ask for them as structured output (a list of page numbers), not in free text,
+  and verify them in code against the pages retrieved and the pages known to
+  hold the answer.
