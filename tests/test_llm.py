@@ -159,3 +159,62 @@ def test_run_stops_on_exhausted_quota(tmp_path):
     assert run_answers(llm, qs, tmp_path / "a.jsonl", log=logs.append) == (1, 1)
     assert len(llm.calls) == 2  # "c" was never sent
     assert any("STOPPED at b" in m for m in logs)
+
+
+# --- GeminiChat: history and call ids, against a fake client
+
+
+class _FC:
+    def __init__(self, name, args, id):
+        self.name, self.args, self.id = name, args, id
+
+
+class _ChatResponse:
+    def __init__(self, calls):
+        from google.genai import types
+
+        self.function_calls = [_FC(*c) for c in calls]
+        self.candidates = [type("Cand", (), {"content": types.Content(role="model", parts=[])})()]
+        self.usage_metadata = _Usage()
+
+
+class _RecordingModels(_Models):
+    def __init__(self, script):
+        super().__init__(script)
+        self.contents = []
+
+    def generate_content(self, **kw):
+        self.contents.append(list(kw["contents"]))
+        return super().generate_content(**kw)
+
+
+def _chat(script, monkeypatch):
+    from textbook_rag_agent.llm import ToolSpec
+
+    g = GeminiLLM(api_key="test-key", model="m", rate_limit_retries=0)
+    models = _RecordingModels(script)
+    monkeypatch.setattr(g, "_client", type("C", (), {"models": models})())
+    monkeypatch.setattr(llm_mod.time, "sleep", lambda s: None)
+    tool = ToolSpec(name="t", description="d", parameters={"type": "object", "properties": {}})
+    return g.start_chat(system="s", tools=[tool]), models
+
+
+def test_chat_returns_call_ids_and_sends_them_back(monkeypatch):
+    chat, models = _chat(
+        [_ChatResponse([("t", {"q": 1}, "call-7")]), _ChatResponse([])], monkeypatch
+    )
+    turn = chat.send(text="hi")
+    assert turn.tool_calls[0].id == "call-7"
+    chat.send(tool_results=[(turn.tool_calls[0], {"result": "ok"})])
+    reply = models.contents[1][-1].parts[0].function_response
+    assert (reply.name, reply.id, reply.response) == ("t", "call-7", {"result": "ok"})
+    assert models.contents[1][-1].role == "user"
+
+
+def test_failed_chat_request_leaves_history_unchanged(monkeypatch):
+    chat, models = _chat([_err(400, "bad"), _ChatResponse([])], monkeypatch)
+    with pytest.raises(LLMError):
+        chat.send(text="first")
+    chat.send(text="second")
+    sent = models.contents[1]
+    assert [c.parts[0].text for c in sent if c.role == "user"] == ["second"]

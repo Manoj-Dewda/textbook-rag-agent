@@ -270,6 +270,9 @@ def recheck_citations(
     after a rule change. Verdicts are kept: no LLM call."""
     q_by_id = {q.id: q for q in questions}
     a_by_id = {a.id: a for a in answers}
-    return [
-        j.model_copy(update=check_citations(q_by_id[j.id], a_by_id[j.id]).model_dump()) for j in js
-    ]
+    out = []
+    for j in js:
+        if j.id in q_by_id and j.id in a_by_id:
+            j = j.model_copy(update=check_citations(q_by_id[j.id], a_by_id[j.id]).model_dump())
+        out.append(j)  # ids no longer in the eval set or answers are kept unchanged
+    return out

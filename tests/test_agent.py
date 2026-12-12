@@ -55,8 +55,8 @@ def test_search_then_answer():
     assert (rec.input_tokens, rec.output_tokens) == (200, 20)
     assert [s.tool for s in rec.steps] == ["search_textbook", "final_answer"]
     # The search result went back to the model, with printed page markers.
-    ((name, payload),) = llm.chat.sent[1]["tool_results"]
-    assert name == "search_textbook"
+    ((name, payload),) = llm.chat.sent[1]["tool_results"]  # (ToolCall, result)
+    assert name.name == "search_textbook"
     assert "[p. 70] Cellulose walls." in payload["result"]
     # Citation checks work on agent answers too.
     c = check_citations(Q, rec)
@@ -115,14 +115,46 @@ def test_step_limit_forces_final_answer():
     assert rec.llm_calls == 4
 
 
-def test_no_final_answer_after_forcing_is_an_error():
-    with pytest.raises(LLMError, match="no final answer"):
-        _run([[("search_textbook", {"query": "cell wall"})]] * 3, max_steps=2)
+def test_forced_turn_gets_one_retry_then_fails():
+    search = [("search_textbook", {"query": "cell wall"})]
+    with pytest.raises(LLMError, match="no final answer after the step limit"):
+        _run([search] * 4, max_steps=2)  # 2 rounds, forced turn, one retry
 
 
-def test_turn_without_tool_call_is_an_error():
+def test_forced_turn_retry_can_succeed_and_other_tools_are_refused():
+    llm, rec = _run(
+        [
+            [("search_textbook", {"query": "a"})],
+            [("search_textbook", {"query": "b"})],  # forced turn ignores the limit
+            [("final_answer", {"answer": "Cellulose.", "cited_pages": [70]})],
+        ],
+        max_steps=1,
+    )
+    refused = llm.chat.sent[2]["tool_results"][0][1]["error"]
+    assert "only final_answer is allowed" in refused
+    assert all(s["only_tool"] == "final_answer" for s in llm.chat.sent[1:])
+    assert rec.answer == "Cellulose." and rec.steps[-1].result == "(forced)"
+
+
+def test_turn_without_tool_call_is_retried_once():
+    llm, rec = _run([[], [("final_answer", {"answer": "Cellulose.", "cited_pages": []})]])
+    assert llm.chat.sent[1]["text"] == "Reply by calling one of the tools."
+    assert rec.steps[0].tool == "(none)" and rec.answer == "Cellulose."
     with pytest.raises(LLMError, match="no tool call"):
-        _run([[]])
+        _run([[], []])
+
+
+def test_max_steps_must_be_positive():
+    with pytest.raises(ValueError, match="at least 1"):
+        _run([], max_steps=0)
+
+
+def test_read_page_with_no_pages_is_a_tool_error():
+    llm = FakeChatLLM(
+        [[("read_page", {"page": 70})], [("final_answer", {"answer": "x", "cited_pages": []})]]
+    )
+    run_agent(llm, Q, _search, BOOK, {}, prefetch=False)
+    assert "none are" in llm.chat.sent[1]["tool_results"][0][1]["error"]
 
 
 def test_agent_stats():
@@ -141,6 +173,9 @@ def test_agent_stats():
     assert (st.read_pages, st.tool_errors, st.forced_finishes) == (1, 1, 0)
     assert "1/2 questions searched more than once" in agent_markdown(st)
     assert agent_stats([a.model_copy(update={"mode": Mode.RAG})]) is None
+    # The automatic prefetch search isn't counted as the model's choice.
+    _, c = _run([[("final_answer", {"answer": "x", "cited_pages": []})]], prefetch=True)
+    assert agent_stats([c]).searches_mean == 0
 
 
 def test_prefetch_starts_from_rag_excerpts_and_can_answer_in_one_call():

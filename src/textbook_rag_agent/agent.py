@@ -33,6 +33,7 @@ from textbook_rag_agent.index import Hit
 from textbook_rag_agent.llm import LLM, ChatTurn, LLMError, ToolCall, ToolSpec
 
 MAX_STEPS = 6
+STEP_LIMIT_TEXT = "Step limit reached: call final_answer now."
 TRACE_CHARS = 300  # how much of each tool result the trace keeps
 
 AGENT_SYSTEM = (
@@ -130,10 +131,8 @@ class _Tools:
                 pdf = a.page + self._book.page_offset
                 if pdf not in self._pages:
                     printed = sorted(p - self._book.page_offset for p in self._pages)
-                    raise ToolError(
-                        f"page {a.page} is not available; pages {printed[0]}-{printed[-1]} "
-                        "(chapters 3 and 5) are."
-                    )
+                    have = f"pages {printed[0]}-{printed[-1]} are." if printed else "none are."
+                    raise ToolError(f"page {a.page} is not available; {have}")
                 self.seen.append(RetrievedChunk(chunk_id=f"page:{pdf}", pages=[pdf], score=1.0))
                 return f"[p. {a.page}] {self._pages[pdf]}"
             raise ToolError(f"unknown tool {call.name!r}")
@@ -151,6 +150,8 @@ def run_agent(
     max_steps: int = MAX_STEPS,
     prefetch: bool = True,
 ) -> AnswerRecord:
+    if max_steps < 1:
+        raise ValueError("max_steps must be at least 1")
     tools = _Tools(search, book, pages, k)
     trace: list[Step] = []
     turns: list[ChatTurn] = []
@@ -187,12 +188,33 @@ def run_agent(
             )
         )
         first = PREFETCH_PROMPT.format(excerpts=out, question=q.question)
-    turns.append(session.send(text=first))
-    for step in range(max_steps):
-        turn = turns[-1]
-        results: list[tuple[str, dict[str, Any]]] = []
+    turn = session.send(text=first)
+    turns.append(turn)
+    rounds = 0  # tool rounds used so far
+    corrected = False  # one corrective message allowed per question
+
+    def send(results: list[tuple[ToolCall, dict[str, Any]]], text: str | None = None) -> None:
+        nonlocal turn
+        forced = rounds >= max_steps
+        turn = session.send(
+            tool_results=results,
+            text=STEP_LIMIT_TEXT if forced and text is None else text,
+            only_tool="final_answer" if forced else None,
+        )
+        turns.append(turn)
+
+    while True:
+        forced = rounds >= max_steps
         if not turn.tool_calls:
-            raise LLMError(f"{q.id}: the model returned no tool call")
+            # Gemini occasionally returns a turn with no call (e.g. a malformed
+            # one). Ask once more before giving up on the question.
+            if corrected:
+                raise LLMError(f"{q.id}: the model returned no tool call")
+            corrected = True
+            trace.append(Step(tool="(none)", args={}, ok=False, result="no tool call; asked again"))
+            send([], text="Reply by calling one of the tools.")
+            continue
+        results: list[tuple[ToolCall, dict[str, Any]]] = []
         for call in turn.tool_calls:
             if call.name == "final_answer":
                 try:
@@ -200,38 +222,34 @@ def run_agent(
                 except ValidationError as e:
                     msg = f"invalid final_answer: {e.errors()[0]['msg']}"
                     trace.append(Step(tool=call.name, args=call.args, ok=False, result=msg))
-                    results.append((call.name, {"error": msg}))
+                    results.append((call, {"error": msg}))
                     continue
-                trace.append(Step(tool=call.name, args=call.args, ok=True, result=""))
+                trace.append(
+                    Step(
+                        tool=call.name, args=call.args, ok=True, result="(forced)" if forced else ""
+                    )
+                )
                 return finish(args)
+            if forced:
+                msg = "the step limit is reached: only final_answer is allowed now"
+                results.append((call, {"error": msg}))
+                trace.append(Step(tool=call.name, args=call.args, ok=False, result=msg))
+                continue
             try:
                 out = tools.run(call)
-                results.append((call.name, {"result": out}))
+                results.append((call, {"result": out}))
                 trace.append(
                     Step(tool=call.name, args=call.args, ok=True, result=out[:TRACE_CHARS])
                 )
             except ToolError as e:
-                results.append((call.name, {"error": str(e)}))
+                results.append((call, {"error": str(e)}))
                 trace.append(Step(tool=call.name, args=call.args, ok=False, result=str(e)))
-        last = step == max_steps - 1
-        turns.append(
-            session.send(
-                tool_results=results,
-                text="Step limit reached: call final_answer now." if last else None,
-                only_tool="final_answer" if last else None,
-            )
-        )
-
-    # The forced final turn.
-    for call in turns[-1].tool_calls:
-        if call.name == "final_answer":
-            try:
-                args = FinalAnswerArgs.model_validate(call.args)
-            except ValidationError as e:
-                raise LLMError(f"{q.id}: invalid forced final_answer") from e
-            trace.append(Step(tool=call.name, args=call.args, ok=True, result="(forced)"))
-            return finish(args)
-    raise LLMError(f"{q.id}: no final answer after {max_steps} steps")
+        if forced:
+            if corrected:
+                raise LLMError(f"{q.id}: no final answer after the step limit")
+            corrected = True
+        rounds += 1
+        send(results)
 
 
 def pages_by_number(pages: Sequence[Any]) -> dict[int, str]:

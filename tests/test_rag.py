@@ -201,3 +201,10 @@ def test_recheck_citations_updates_saved_judgements_without_changing_verdicts():
     (new,) = recheck_citations([q], [_rec([84])], [old])
     assert (new.cited_ok, new.citations_in_excerpts, new.has_citations) == (None, True, True)
     assert new.verdict is Verdict.CORRECT and new.reason == old.reason
+
+
+def test_recheck_citations_keeps_judgements_whose_answer_is_missing():
+    from textbook_rag_agent.judge import recheck_citations
+
+    j = _j("gone", Verdict.CORRECT)
+    assert recheck_citations([], [], [j]) == [j]

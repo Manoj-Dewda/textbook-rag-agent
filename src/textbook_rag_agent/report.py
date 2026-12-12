@@ -192,7 +192,10 @@ def agent_stats(answers: Sequence[AnswerRecord]) -> AgentStats | None:
     ag = [a for a in answers if a.mode is Mode.AGENT]
     if not ag:
         return None
-    searches = [sum(s.tool == "search_textbook" for s in a.steps) for a in ag]
+    # The prefetch search is automatic, not the model's choice: not counted.
+    searches = [
+        sum(s.tool == "search_textbook" and not s.args.get("prefetch") for s in a.steps) for a in ag
+    ]
     return AgentStats(
         n=len(ag),
         llm_calls_mean=round(sum(a.llm_calls for a in ag) / len(ag), 2),
@@ -215,7 +218,7 @@ def agent_markdown(st: AgentStats | None) -> str:
             "## Agent behaviour",
             "",
             f"- LLM calls per question: mean {st.llm_calls_mean}, max {st.llm_calls_max}",
-            f"- Searches per question: mean {st.searches_mean}; "
+            f"- Extra searches the model chose, per question: mean {st.searches_mean}; "
             f"{st.multi_search}/{st.n} questions searched more than once",
             f"- read_page calls: {st.read_pages}",
             f"- Tool errors returned to the model: {st.tool_errors}",

@@ -52,6 +52,8 @@ class ToolSpec:
 class ToolCall:
     name: str
     args: dict[str, Any]
+    # Set by providers that number parallel calls; the result must carry it back.
+    id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -71,7 +73,7 @@ class ChatSession(Protocol):
         self,
         *,
         text: str | None = None,
-        tool_results: Sequence[tuple[str, dict[str, Any]]] = (),
+        tool_results: Sequence[tuple[ToolCall, dict[str, Any]]] = (),
         only_tool: str | None = None,
     ) -> ChatTurn:
         """Add a user message and/or results of the last turn's tool calls,
@@ -249,18 +251,21 @@ class GeminiChat:
         self,
         *,
         text: str | None = None,
-        tool_results: Sequence[tuple[str, dict[str, Any]]] = (),
+        tool_results: Sequence[tuple[ToolCall, dict[str, Any]]] = (),
         only_tool: str | None = None,
     ) -> ChatTurn:
         # Tool results go back under the "user" role: the Gemini API accepts
         # only "user" and "model" (some SDK examples show "tool"; the API
         # rejects it with HTTP 400). Results and text form one message.
-        parts = [types.Part.from_function_response(name=n, response=r) for n, r in tool_results]
+        parts = [
+            types.Part.from_function_response(name=c.name, response=r, id=c.id)
+            for c, r in tool_results
+        ]
         if text is not None:
             parts.append(types.Part.from_text(text=text))
         if not parts:
             raise ValueError("send() needs text or tool_results")
-        self._contents.append(types.Content(role="user", parts=parts))
+        user = types.Content(role="user", parts=parts)
         config = types.GenerateContentConfig(
             system_instruction=self._system,
             tools=self._tools,
@@ -273,12 +278,13 @@ class GeminiChat:
                 )
             ),
         )
-        r, latency = self._llm._call(self._contents, config)
+        r, latency = self._llm._call([*self._contents, user], config)
         if not r.candidates or r.candidates[0].content is None:
             raise LLMError(f"{self._llm.model}: empty response in chat")
-        self._contents.append(r.candidates[0].content)
+        # Only now commit both turns: a failed request leaves history unchanged.
+        self._contents += [user, r.candidates[0].content]
         calls = tuple(
-            ToolCall(name=fc.name or "", args=dict(fc.args or {}))
+            ToolCall(name=fc.name or "", args=dict(fc.args or {}), id=fc.id)
             for fc in (r.function_calls or [])
         )
         text_out = "".join(p.text or "" for p in r.candidates[0].content.parts or [] if p.text)
