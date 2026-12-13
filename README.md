@@ -20,7 +20,7 @@ Citations are checked in code.
 | RAG v1 | 32/40 | 85% | 21/33 | 0 | 33/40 | 1 |
 | **RAG v2** | **38/40** | **96%** | 28/33 | **0** | 39/40 | **1** |
 | Agent v1 (tool calling) | 37/40 | 94% | **30/33** | **0** | 39/40 | 2.5 |
-| Agent v2 (starts from RAG) | being judged | | 27/33 | **0** | **40/40** | 1.45 |
+| Agent v2 (starts from RAG) | 38/40 | 96% | 27/33 | **0** | **40/40** | 1.45 |
 
 ¹ A partly correct answer counts as half.
 

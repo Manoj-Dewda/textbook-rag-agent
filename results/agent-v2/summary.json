@@ -1,0 +1,81 @@
+{
+  "run": "agent-v2",
+  "n": 40,
+  "overall": {
+    "n": 40,
+    "correct": 38,
+    "partial": 1,
+    "incorrect": 1,
+    "script_ok": 40
+  },
+  "by_type": {
+    "conceptual": {
+      "n": 11,
+      "correct": 10,
+      "partial": 1,
+      "incorrect": 0,
+      "script_ok": 11
+    },
+    "factual": {
+      "n": 15,
+      "correct": 15,
+      "partial": 0,
+      "incorrect": 0,
+      "script_ok": 15
+    },
+    "multi_hop": {
+      "n": 7,
+      "correct": 7,
+      "partial": 0,
+      "incorrect": 0,
+      "script_ok": 7
+    },
+    "unanswerable": {
+      "n": 7,
+      "correct": 6,
+      "partial": 0,
+      "incorrect": 1,
+      "script_ok": 7
+    }
+  },
+  "by_language": {
+    "en": {
+      "n": 22,
+      "correct": 21,
+      "partial": 1,
+      "incorrect": 0,
+      "script_ok": 22
+    },
+    "hi": {
+      "n": 11,
+      "correct": 10,
+      "partial": 0,
+      "incorrect": 1,
+      "script_ok": 11
+    },
+    "hi-Latn": {
+      "n": 7,
+      "correct": 7,
+      "partial": 0,
+      "incorrect": 0,
+      "script_ok": 7
+    }
+  },
+  "declined_answerable": 0,
+  "admitted_unanswerable": 6,
+  "n_unanswerable": 7,
+  "latency_p50_s": 1.09,
+  "latency_p95_s": 44.75,
+  "answer_tokens_total": 2802,
+  "citations": {
+    "n_answerable": 33,
+    "retrieved_ok": 33,
+    "cited_ok": 27,
+    "n_unanswerable": 7,
+    "unanswerable_with_related_pages": 3,
+    "citations_in_excerpts": 40,
+    "n": 40,
+    "missed_by_search": 0,
+    "missed_by_model": 1
+  }
+}

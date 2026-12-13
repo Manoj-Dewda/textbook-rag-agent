@@ -408,7 +408,7 @@ iterate, hold out questions you don't look at.**
   Using a test question to shape the system. I used one as a prompt
   example while debugging; caught it and replaced it with a general rule.
 
-### Agent v2: start from the RAG excerpts (judge-free numbers; accuracy pending)
+### Agent v2: start from the RAG excerpts (accuracy judged below)
 
 After an independent review (7 bugs fixed: stats miscount, missing call ids,
 history corruption on a failed request, no retry for an empty turn, and
@@ -568,3 +568,44 @@ answer in Devanagari. Hinglish RAG answered in Latin script.
   lock, a proper vector database server instead of local files, request
   queuing and per-user rate limits, caching for repeated questions, and
   tracing.
+
+### Agent v2 judged: a tie, so RAG stays the default ([decision 0009](docs/decisions/0009-rag-or-agent.md))
+
+| | Correct | Partly | Incorrect | Accuracy | LLM calls | Input tokens |
+|---|---|---|---|---|---|---|
+| RAG v2 | 38 | 1 | 1 | 96% | **1** | **1,657** |
+| Agent v1 | 37 | 1 | 2 | 94% | 2.5 | 4,470 |
+| Agent v2 | 38 | 1 | 1 | 96% | 1.45 | 4,166 |
+
+The rule was written before the judge ran: 2 or fewer correct answers apart
+is a tie, and a tie goes to the cheaper mode. Agent v2 tied, so RAG v2 stays
+the default.
+
+Same score, but not the same questions:
+- **Agent v2 fixed `hi-c-stomata-closed`**, the question its prompt rule
+  was aimed at.
+- **It "lost" `en-c-muscle-mitochondria`**, but the two answers are almost
+  word for word the same and both leave out ATP. The judge called RAG's
+  correct and the agent's partial. **That's judge noise on a borderline
+  answer**, so one "win" for either side shouldn't count as evidence.
+
+What I take from it: on single-textbook questions, one good search already
+finds the page 33/33 times, so an agent has nothing left to fix. The agent
+earns its cost when one search can't work: follow-ups, distant pages, more
+tools.
+
+**Interview questions**
+- **Your agent didn't beat plain RAG. Was building it wasted?**
+  No. It answered a question with a measured result: on this task, the extra
+  calls buy nothing, so the product ships the cheaper mode. The agent stays
+  behind a flag for the cases one search can't handle, and I can name those
+  cases.
+- **Why decide the rule before seeing the result?**
+  After seeing the numbers, I could argue any result into "the agent is
+  better". Setting the threshold and tie-breaker first is pre-registration,
+  the same idea as in clinical trials.
+- **Two near-identical answers got different verdicts. What does that tell
+  you?**
+  The judge has noise on borderline answers. A single-question difference
+  isn't a signal. Fixes would be: judge each answer 3 times and take the
+  majority, a stricter rubric for "partial", or more questions.

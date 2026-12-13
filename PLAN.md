@@ -10,7 +10,7 @@ down the decision.** A phase is done only when it has a number and a note.
 | 2 | RAG v1 | Loading PDFs, chunking, embeddings, vector DB, citations | Grounded answers; recall@k | done (85%, 0 invented citations) |
 | 3 | Retrieval experiments | Chunk size, hybrid search, re-ranking | Results table; best setup chosen by data | done (96%, decision 0006) |
 | 4 | Answer evals | LLM-as-a-judge, checking the judge against hand labels | Groundedness and correctness scores | done (judge checked; decision 0007) |
-| 5 | Agent | Tool-calling loop written by hand; structured output; memory; failure handling; logs | Study agent with 2–3 tools | built (agent v1 94%; v2 being judged; decision 0009) |
+| 5 | Agent | Tool-calling loop written by hand; structured output; memory; failure handling; logs | Study agent with 2–3 tools | done (agent v1 94%, agent v2 96% = tie with RAG v2; RAG stays default, decision 0009) |
 | 6 | Indian languages | Hindi questions; roman-script input; optional Bodhan tools | Scores per language | |
 | 7 | Safety | Prompt injection; content unsuitable for students | Attack set, defences, report | |
 | 8 | Productize | FastAPI, UI, Docker | One-command demo; demo video | done: API, web page, Docker, CI image build (demo video to record) |
