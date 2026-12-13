@@ -64,3 +64,48 @@ def load_settings(env_file: Path | None = Path(".env")) -> Settings:
             "(free at https://aistudio.google.com)."
         )
     return s
+
+
+@dataclass(frozen=True)
+class ServeSettings:
+    """Settings for the web server only. All optional: unset means no limit.
+
+    The public demo sets the limits; someone running it locally with their
+    own key usually doesn't need them.
+    """
+
+    daily_calls: int | None = None  # LLM calls the server may make per day
+    questions_per_visitor: int | None = None  # live (uncached) questions per visitor per day
+    cache_path: Path | None = Path("data/cache/answers.sqlite3")  # None: no cache
+    cache_threshold: float | None = None  # None: the measured default
+    trust_proxy: bool = False  # read the visitor's address from X-Forwarded-For
+
+
+def _optional_int(name: str) -> int | None:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return None
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ConfigError(f"{name} must be a whole number, got {raw!r}") from None
+    if value < 0:
+        raise ConfigError(f"{name} must be 0 or more, got {value}")
+    return value
+
+
+def load_serve_settings(env_file: Path | None = Path(".env")) -> ServeSettings:
+    if env_file is not None and env_file.exists():
+        load_dotenv(env_file, override=False)
+    cache = os.environ.get("CACHE_PATH", "").strip()
+    threshold = os.environ.get("CACHE_THRESHOLD", "").strip()
+    return ServeSettings(
+        daily_calls=_optional_int("DEMO_DAILY_CALLS"),
+        questions_per_visitor=_optional_int("DEMO_QUESTIONS_PER_VISITOR"),
+        cache_path=(
+            None if cache.lower() == "off" else Path(cache) if cache else ServeSettings.cache_path
+        ),
+        cache_threshold=_float("CACHE_THRESHOLD", 0.0) if threshold else None,
+        trust_proxy=os.environ.get("TRUST_PROXY_HEADERS", "").strip().lower()
+        in ("1", "true", "yes"),
+    )

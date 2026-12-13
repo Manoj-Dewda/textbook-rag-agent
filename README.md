@@ -116,6 +116,15 @@ curl -s localhost:8000/ask -H 'Content-Type: application/json' \
 Interactive API docs are at `/docs`. The server answers one question at a
 time: it's a demo on a free model tier, not built to scale.
 
+**Answer cache and quota protection** ([decision 0010](docs/decisions/0010-answer-cache.md)).
+A question asked before is answered from a local cache, with no model call:
+an exact match first, then the closest earlier question by embedding, if its
+similarity is at least 0.95. The threshold was measured on 35 new question
+pairs (`textbook-rag-agent eval-cache`): no false hits, 10 of 16 paraphrases
+matched. Answers are only reused within the same language and the same
+model, prompts and index. The public demo also sets a daily budget and a
+per-visitor limit (see `.env.example`); `GET /status` shows what's left.
+
 ## Quick start
 
 Requires Python 3.12, [uv](https://docs.astral.sh/uv/) and a free Gemini API
@@ -130,7 +139,7 @@ uv run textbook-rag-agent eval-retrieval   # score search alone, no LLM
 uv run textbook-rag-agent answer --run my-rag --mode rag
 uv run textbook-rag-agent judge --run my-rag
 uv run textbook-rag-agent report --run my-rag
-uv run pytest                              # 148 tests, no API key needed
+uv run pytest                              # 193 tests, no API key needed
 ```
 
 ## Project docs
@@ -143,4 +152,4 @@ uv run pytest                              # 148 tests, no API key needed
 
 ## License
 
-Code: [MIT](LICENSE). The textbook, OpenStax *Concepts of Biology*, is CC BY 4.0 and is not included in this repo.
+Code: [MIT](LICENSE). The textbook, OpenStax *Concepts of Biology*, is [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) and is not included in this repo.

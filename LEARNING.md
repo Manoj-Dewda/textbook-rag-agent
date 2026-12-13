@@ -609,3 +609,68 @@ tools.
   The judge has noise on borderline answers. A single-question difference
   isn't a signal. Fixes would be: judge each answer 3 times and take the
   majority, a stricter rubric for "partial", or more questions.
+
+### Answer cache and quota protection ([decision 0010](docs/decisions/0010-answer-cache.md))
+
+A public demo on 20 free requests a day breaks after a few visitors. Two
+fixes: don't pay twice for the same question (a cache), and don't let anyone
+spend everyone's budget (limits).
+
+**Cache, in two layers.** An exact match on the normalised question, then
+the closest earlier question by embedding. The embedding model already runs
+locally for search, so the cache check costs no API calls.
+
+**The threshold was measured, not guessed.** 35 new pairs (none from the
+eval set): paraphrases that should match, and traps that must not
+(negation, another organelle, another question about the same thing,
+another language).
+
+| Prefix | Worst trap | Threshold | False hits | Paraphrases matched |
+|---|---|---|---|---|
+| similarity | 0.940 | 0.950 | 0 | 10/16 |
+| search | 0.927 | 0.940 | 0 | 9/16 |
+| none | 0.906 | 0.920 | 0 | 6/16 |
+
+What the measurement taught me:
+- **Embeddings measure meaning, and that's the problem.** "What is the
+  function of the centrosome?" vs "centrosome ka function kya hai?" scored
+  0.949: same meaning, but each needs an answer in its own language. A
+  script check can't separate them (both are Latin), so a language check
+  (Hindi / Hinglish / English) runs before the similarity.
+- **The heuristic had its own trap.** My first Hinglish word list included
+  "me", which is also English: "Explain to me what vesicles do" would have
+  been tagged Hinglish and could have got a Hinglish answer. Words that are
+  also English are now left out, with a test.
+- **Misses are cheap, false hits are not.** A miss costs one API call; a
+  false hit is a confident wrong answer. So the threshold is set for zero
+  false hits and catches only 10 of 16 paraphrases. That's the right side
+  to err on.
+
+**Versioned keys.** Each entry stores a hash of the model, prompts, tools,
+index and book. Change any of them and old answers stop matching, so the
+cache never needs a manual flush.
+
+**Limits.** A daily budget counted in LLM calls (an agent answer can take
+several), and a per-visitor limit. Cached answers skip both. A refused or
+failed question gives the visitor's share back.
+
+Live check: a new question took 1 call; the exact repeat and a paraphrase
+(0.988) came from the cache with 0 calls; the same question in Hinglish was
+correctly *not* matched; the visitor's 3rd live question was refused.
+
+**Interview questions**
+- **How would you cut LLM costs in production?**
+  A semantic cache: reuse answers for questions close enough to earlier
+  ones. The local embedding model makes the check free. The key detail is
+  the threshold: measured on near-miss pairs, set for zero false hits.
+- **What can go wrong with a semantic cache?**
+  False hits: "What do X do?" vs "What do X *not* do?" are close in
+  embedding space. Also answers in the wrong language, and stale answers
+  after a prompt change. Fixes: a measured threshold, a language check,
+  versioned keys, and showing the user which question was matched.
+- **Why count the budget in LLM calls, not questions?**
+  The quota is per request. An agent answer can take up to 6 calls, so
+  counting questions would undercount.
+- **Your per-visitor limit trusts X-Forwarded-For. Isn't that spoofable?**
+  Yes. Faking it only gets a visitor around their own limit; the daily
+  budget still caps the total, which is what protects the quota.

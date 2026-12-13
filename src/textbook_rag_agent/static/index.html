@@ -74,6 +74,8 @@
   details { margin-top: .9rem; font-size: .9rem; }
   details ol { margin: .5rem 0 0; padding-left: 1.3rem; color: var(--muted); }
   details code { font-size: .85rem; }
+  .cached { display: inline-block; margin-bottom: .7rem; font-size: .85rem; color: var(--accent);
+    background: var(--accent-soft); padding: .15rem .65rem; border-radius: 999px; }
   .error { background: var(--error-soft); color: var(--error); border-radius: .6rem; padding: .9rem 1.1rem; }
   footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; }
   footer a { color: inherit; }
@@ -102,12 +104,13 @@
       </fieldset>
       <button class="submit" type="submit">Ask</button>
     </div>
-    <span class="hint">Ctrl + Enter to ask</span>
+    <span class="hint">Ctrl + Enter to ask<span id="quota"></span></span>
   </form>
 
   <section id="result" aria-live="polite"></section>
 
-  <footer>A demo on a free model tier: a few questions per minute.
+  <footer>A demo on a free model tier, with a small daily quota. Questions asked
+    before are answered from a cache, without a model call.
     Textbook: OpenStax, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</footer>
 </main>
 
@@ -116,6 +119,15 @@
   const box = document.getElementById("question");
   const result = document.getElementById("result");
   const submit = form.querySelector(".submit");
+  const quota = document.getElementById("quota");
+
+  async function refreshQuota() {
+    try {
+      const s = await (await fetch("/status")).json();
+      quota.textContent = s.live_calls_left_today === null ? ""
+        : ` · ${s.live_calls_left_today} live model calls left today`;
+    } catch { quota.textContent = ""; }
+  }
 
   // Everything from the server is set with textContent, never innerHTML:
   // model output is untrusted text.
@@ -132,6 +144,13 @@
 
   function showAnswer(data) {
     const card = el("article", { className: "answer" });
+    if (data.cached) {
+      // Show which earlier question matched, so a wrong match is visible.
+      const how = data.cached.kind === "exact" ? "asked before"
+        : `similar to "${data.cached.matched_question}"`;
+      card.append(el("span", { className: "cached", title: "No model call: answered from the cache" },
+        `⚡ From the cache: ${how}`));
+    }
     card.append(el("p", {}, data.answer));
 
     if (data.cited_pages.length) {
@@ -141,9 +160,11 @@
       card.append(pages);
     }
 
-    const calls = data.llm_calls === 1 ? "1 model call" : data.llm_calls + " model calls";
+    const calls = data.cached ? "no model call"
+      : data.llm_calls === 1 ? "1 model call" : data.llm_calls + " model calls";
+    const time = data.cached ? "instant" : `${data.latency_s.toFixed(1)} s`;
     card.append(el("div", { className: "meta" },
-      `${data.mode === "agent" ? "Agent" : "RAG"} · ${data.latency_s.toFixed(1)} s · ${calls}`));
+      `${data.mode === "agent" ? "Agent" : "RAG"} · ${time} · ${calls}`));
 
     if (data.steps.length) {
       const details = el("details");
@@ -190,8 +211,11 @@
     } finally {
       submit.disabled = false;
       submit.textContent = "Ask";
+      refreshQuota();
     }
   });
+
+  refreshQuota();
 
   box.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) form.requestSubmit();

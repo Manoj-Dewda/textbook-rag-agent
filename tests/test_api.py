@@ -4,7 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from textbook_rag_agent.answer import AnswerRecord, Mode, Step
-from textbook_rag_agent.api import create_app
+from textbook_rag_agent.api import Guards, create_app
+from textbook_rag_agent.cache import AnswerCache
+from textbook_rag_agent.limits import DailyBudget, VisitorLimit
 from textbook_rag_agent.llm import LLMError, QuotaExhausted
 
 
@@ -105,3 +107,105 @@ def test_serves_the_web_page(client):
     assert r.status_code == 200
     assert "text/html" in r.headers["content-type"]
     assert "/ask" in r.text
+
+
+# --- answer cache and quota protection ---
+
+
+def _guarded(tmp_path, calls, *, daily=None, per_visitor=None, trust_proxy=False, cache=True):
+    def answer(question, mode):
+        calls.append((question, mode))
+        return _record(question, mode)
+
+    guards = Guards(
+        budget=None if daily is None else DailyBudget(daily),
+        visitors=None if per_visitor is None else VisitorLimit(per_visitor),
+        trust_proxy=trust_proxy,
+    )
+    c = AnswerCache(tmp_path / "cache.sqlite3", "v1") if cache else None
+    return TestClient(create_app(answerer=answer, cache=c, guards=guards))
+
+
+def test_a_repeated_question_comes_from_the_cache_without_a_model_call(tmp_path, calls):
+    with _guarded(tmp_path, calls) as c:
+        first = c.post("/ask", json={"question": "What do vesicles do?"}).json()
+        again = c.post("/ask", json={"question": "what do vesicles do"}).json()
+    assert len(calls) == 1
+    assert first["cached"] is None and first["llm_calls"] == 1
+    assert again["answer"] == first["answer"]
+    assert again["cited_pages"] == first["cited_pages"]
+    assert again["llm_calls"] == 0
+    assert again["cached"] == {
+        "kind": "exact",
+        "matched_question": "What do vesicles do?",
+        "similarity": 1.0,
+    }
+
+
+def test_cached_answers_skip_both_limits(tmp_path, calls):
+    with _guarded(tmp_path, calls, daily=1, per_visitor=1) as c:
+        assert c.post("/ask", json={"question": "What do vesicles do?"}).status_code == 200
+        for _ in range(3):
+            r = c.post("/ask", json={"question": "What do vesicles do?"})
+            assert r.status_code == 200 and r.json()["cached"] is not None
+    assert len(calls) == 1
+
+
+def test_visitor_limit_refuses_before_calling_the_model(tmp_path, calls):
+    with _guarded(tmp_path, calls, per_visitor=2) as c:
+        assert c.post("/ask", json={"question": "Question one?"}).status_code == 200
+        assert c.post("/ask", json={"question": "Question two?"}).status_code == 200
+        r = c.post("/ask", json={"question": "Question three?"})
+    assert r.status_code == 429
+    assert "live questions" in r.json()["detail"]
+    assert len(calls) == 2
+
+
+def test_daily_budget_counts_llm_calls_and_then_refuses(tmp_path, calls):
+    with _guarded(tmp_path, calls, daily=3) as c:
+        # each fake answer takes one LLM call
+        c.post("/ask", json={"question": "Question one?"})
+        assert c.get("/status").json()["live_calls_left_today"] == 2
+        c.post("/ask", json={"question": "Question two?"})
+        c.post("/ask", json={"question": "Question three?"})
+        r = c.post("/ask", json={"question": "Question four?"})
+    assert r.status_code == 503
+    assert "quota" in r.json()["detail"]
+    assert len(calls) == 3
+
+
+def test_a_refused_question_does_not_use_up_the_visitors_share(tmp_path, calls):
+    with _guarded(tmp_path, calls, daily=0, per_visitor=1) as c:
+        assert c.post("/ask", json={"question": "Question one?"}).status_code == 503
+        assert c.post("/ask", json={"question": "Question one?"}).status_code == 503  # not 429
+
+
+def test_real_quota_error_marks_the_budget_spent_and_is_not_cached(tmp_path):
+    def answer(question, mode):
+        raise QuotaExhausted("details")
+
+    budget = DailyBudget(15)
+    cache = AnswerCache(tmp_path / "c.sqlite3", "v1")
+    app = create_app(answerer=answer, cache=cache, guards=Guards(budget=budget))
+    with TestClient(app) as c:
+        assert c.post("/ask", json={"question": "Question one?"}).status_code == 503
+        assert c.get("/status").json() == {"live_calls_left_today": 0, "cached_answers": 0}
+
+
+def test_proxy_header_is_used_only_when_trusted(tmp_path, calls):
+    ip = {"X-Forwarded-For": "9.9.9.9, 10.0.0.1"}
+    with _guarded(tmp_path, calls, per_visitor=1, trust_proxy=True) as c:
+        assert c.post("/ask", json={"question": "Question one?"}, headers=ip).status_code == 200
+        # same proxy, different visitor: allowed
+        other = {"X-Forwarded-For": "8.8.8.8"}
+        assert c.post("/ask", json={"question": "Question two?"}, headers=other).status_code == 200
+        assert c.post("/ask", json={"question": "Question three?"}, headers=ip).status_code == 429
+    with _guarded(tmp_path / "x", calls, per_visitor=1) as c:
+        # not trusted: the header is ignored, so both count as the same visitor
+        assert c.post("/ask", json={"question": "Q one?"}, headers=ip).status_code == 200
+        r = c.post("/ask", json={"question": "Q two?"}, headers={"X-Forwarded-For": "8.8.8.8"})
+        assert r.status_code == 429
+
+
+def test_status_without_limits_or_cache(client):
+    assert client.get("/status").json() == {"live_calls_left_today": None, "cached_answers": 0}

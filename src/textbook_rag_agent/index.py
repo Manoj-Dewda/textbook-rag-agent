@@ -60,6 +60,13 @@ PREFIXES: dict[str, tuple[str, str]] = {  # model -> (query prefix, passage pref
 }
 
 
+# For comparing two questions with each other (the answer cache), not for
+# search. Chosen by measurement: docs/decisions/0010-answer-cache.md
+SIMILARITY_PREFIXES: dict[str, str] = {
+    "google/embeddinggemma-300m": "task: sentence similarity | query: ",
+}
+
+
 class Embedder:
     """Wraps fastembed, adding each model's query/passage prefixes."""
 
@@ -79,7 +86,15 @@ class Embedder:
         return [v.tolist() for v in self._m.passage_embed(texts, batch_size=8)]
 
     def query(self, text: str) -> list[float]:
-        return next(iter(self._m.query_embed(self.query_prefix + text))).tolist()
+        return self.embed(text, self.query_prefix)
+
+    def embed(self, text: str, prefix: str) -> list[float]:
+        """One text with any prefix: used to compare questions for the answer cache."""
+        return next(iter(self._m.query_embed(prefix + text))).tolist()
+
+    def similarity(self, text: str) -> list[float]:
+        """Embedding for comparing two questions (answer cache, decision 0010)."""
+        return self.embed(text, SIMILARITY_PREFIXES.get(self.model, self.query_prefix))
 
 
 def _client(path: Path):
@@ -134,6 +149,9 @@ class Retriever:
             COLLECTION, query=self._emb.query(query), limit=k, with_payload=True
         )
         return [Hit(Chunk.model_validate(p.payload), p.score) for p in res.points]
+
+    def similarity(self, text: str) -> list[float]:
+        return self._emb.similarity(text)
 
     def close(self) -> None:
         self._client.close()

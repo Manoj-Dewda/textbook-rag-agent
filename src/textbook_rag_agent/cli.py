@@ -262,6 +262,26 @@ def _calibrate_score() -> int:
     return 0
 
 
+def _eval_cache() -> int:
+    from textbook_rag_agent.cache_eval import PAIRS, read_pairs, score, to_markdown
+    from textbook_rag_agent.index import DEFAULT_EMBEDDING, PREFIXES, SIMILARITY_PREFIXES, Embedder
+
+    pairs = read_pairs()
+    emb = Embedder(DEFAULT_EMBEDDING)
+    prefixes = {
+        "similarity (chosen)": SIMILARITY_PREFIXES[DEFAULT_EMBEDDING],
+        "search": PREFIXES[DEFAULT_EMBEDDING][0],
+        "none": "",
+    }
+    results = [
+        score(pairs, lambda t, pre=pre: emb.embed(t, pre), label) for label, pre in prefixes.items()
+    ]
+    md = to_markdown(results)
+    (PAIRS.parent / "report.md").write_text(md, encoding="utf-8")
+    print(md)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="textbook-rag-agent")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -314,6 +334,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--size", type=int, default=40, help="make: items to label")
     p.add_argument("--evals", type=Path, default=DEFAULT_EVALS)
 
+    sub.add_parser("eval-cache", help="measure the answer cache's similarity threshold")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "check-evals":
@@ -326,6 +348,8 @@ def main(argv: list[str] | None = None) -> int:
             return _report(args.run)
         if args.command == "recheck-citations":
             return _recheck_citations(args.run, args.evals)
+        if args.command == "eval-cache":
+            return _eval_cache()
         if args.command == "calibrate":
             if args.action == "make":
                 return _calibrate_make(args.size, args.evals)

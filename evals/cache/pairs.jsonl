@@ -1,0 +1,35 @@
+{"kind": "paraphrase", "match": true, "a": "What do vesicles do in a cell?", "b": "What is the function of vesicles in a cell?"}
+{"kind": "paraphrase", "match": true, "a": "What is the role of the centrosome?", "b": "What does the centrosome do?"}
+{"kind": "paraphrase", "match": true, "a": "What are peroxisomes responsible for?", "b": "What job do peroxisomes do in the cell?"}
+{"kind": "paraphrase", "match": true, "a": "Why do some cells have flagella?", "b": "What is the purpose of flagella on a cell?"}
+{"kind": "paraphrase", "match": true, "a": "What does the smooth endoplasmic reticulum do?", "b": "What is the function of smooth ER?"}
+{"kind": "paraphrase", "match": true, "a": "What are plasmodesmata?", "b": "What is meant by plasmodesmata?"}
+{"kind": "paraphrase", "match": true, "a": "Where is the nucleoid found in a prokaryotic cell?", "b": "In a prokaryote, where is the nucleoid located?"}
+{"kind": "paraphrase", "match": true, "a": "How do gap junctions connect animal cells?", "b": "In what way do gap junctions link animal cells together?"}
+{"kind": "paraphrase", "match": true, "a": "पुटिकाएं कोशिका में क्या करती हैं?", "b": "कोशिका में पुटिकाओं का क्या कार्य है?"}
+{"kind": "paraphrase", "match": true, "a": "सेंट्रोसोम क्या करता है?", "b": "सेंट्रोसोम का काम क्या है?"}
+{"kind": "paraphrase", "match": true, "a": "पेरॉक्सिसोम का कार्य क्या है?", "b": "पेरॉक्सिसोम कोशिका में क्या काम करते हैं?"}
+{"kind": "paraphrase", "match": true, "a": "प्लाज़्मोडेस्मेटा क्या होते हैं?", "b": "प्लाज़्मोडेस्मेटा किसे कहते हैं?"}
+{"kind": "paraphrase", "match": true, "a": "vesicles cell mein kya karte hain?", "b": "cell mein vesicles ka kya kaam hai?"}
+{"kind": "paraphrase", "match": true, "a": "centrosome ka function kya hai?", "b": "centrosome kya kaam karta hai?"}
+{"kind": "paraphrase", "match": true, "a": "peroxisome cell mein kya kaam karta hai?", "b": "peroxisome ka cell mein kya role hai?"}
+{"kind": "paraphrase", "match": true, "a": "flagella kis kaam aate hain?", "b": "flagella ka use kya hai?"}
+{"kind": "negation", "match": false, "a": "What do vesicles do in a cell?", "b": "What do vesicles not do in a cell?"}
+{"kind": "negation", "match": false, "a": "Which cells have a centrosome?", "b": "Which cells do not have a centrosome?"}
+{"kind": "negation", "match": false, "a": "सेंट्रोसोम क्या करता है?", "b": "सेंट्रोसोम क्या नहीं करता है?"}
+{"kind": "negation", "match": false, "a": "peroxisome cell mein kya kaam karta hai?", "b": "peroxisome cell mein kya kaam nahi karta?"}
+{"kind": "other_topic", "match": false, "a": "What does the smooth endoplasmic reticulum do?", "b": "What does the rough endoplasmic reticulum do?"}
+{"kind": "other_topic", "match": false, "a": "What do peroxisomes do?", "b": "What do vesicles do?"}
+{"kind": "other_topic", "match": false, "a": "What are gap junctions?", "b": "What are tight junctions?"}
+{"kind": "other_topic", "match": false, "a": "What are flagella?", "b": "What are cilia?"}
+{"kind": "other_topic", "match": false, "a": "पुटिकाएं कोशिका में क्या करती हैं?", "b": "पेरॉक्सिसोम कोशिका में क्या करते हैं?"}
+{"kind": "other_topic", "match": false, "a": "centrosome ka function kya hai?", "b": "nucleoid ka function kya hai?"}
+{"kind": "other_question", "match": false, "a": "What does the centrosome do?", "b": "Where is the centrosome located?"}
+{"kind": "other_question", "match": false, "a": "What are peroxisomes?", "b": "What are peroxisomes made of?"}
+{"kind": "other_question", "match": false, "a": "What is the function of plasmodesmata?", "b": "How are plasmodesmata different from gap junctions?"}
+{"kind": "other_question", "match": false, "a": "How many flagella does a sperm cell have?", "b": "What are flagella made of?"}
+{"kind": "other_question", "match": false, "a": "What do prokaryotic cells have?", "b": "What do prokaryotic cells lack?"}
+{"kind": "other_question", "match": false, "a": "Do plant cells have centrosomes?", "b": "Do animal cells have centrosomes?"}
+{"kind": "other_language", "match": false, "a": "What do vesicles do in a cell?", "b": "vesicles cell mein kya karte hain?"}
+{"kind": "other_language", "match": false, "a": "What is the function of the centrosome?", "b": "centrosome ka function kya hai?"}
+{"kind": "other_language", "match": false, "a": "What does the peroxisome do in a cell?", "b": "peroxisome cell mein kya kaam karta hai?"}
