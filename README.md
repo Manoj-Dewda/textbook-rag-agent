@@ -122,7 +122,7 @@ an exact match first, then the closest earlier question by embedding, if its
 similarity is at least 0.95. The threshold was measured on 35 new question
 pairs (`textbook-rag-agent eval-cache`): no false hits, 10 of 16 paraphrases
 matched. Answers are only reused within the same language and the same
-model, prompts and index. The public demo also sets a daily budget and a
+model, prompts and index. When the demo is shared, set a daily budget and a
 per-visitor limit (see `.env.example`); `GET /status` shows what's left.
 
 ## Quick start

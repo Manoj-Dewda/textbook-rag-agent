@@ -13,7 +13,7 @@ down the decision.** A phase is done only when it has a number and a note.
 | 5 | Agent | Tool-calling loop written by hand; structured output; memory; failure handling; logs | Study agent with 2–3 tools | done (agent v1 94%, agent v2 96% = tie with RAG v2; RAG stays default, decision 0009) |
 | 6 | Indian languages | Hindi questions; roman-script input; optional Bodhan tools | Scores per language | |
 | 7 | Safety | Prompt injection; content unsuitable for students | Attack set, defences, report | |
-| 8 | Productize | FastAPI, UI, Docker | One-command demo; demo video | done: API, web page, Docker, CI image build; answer cache + quota protection (decision 0010); public deploy and demo video next |
+| 8 | Productize | FastAPI, UI, Docker | One-command demo; demo video | done: API, web page, Docker, CI image build; answer cache + quota protection (decision 0010); demo video next. No public deploy: free hosts lack the ~2 GB RAM the embedding model needs |
 
 **Show-ready after phase 4** (resume + follow-up email). Phases 5–8 continue after.
 

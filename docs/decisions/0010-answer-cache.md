@@ -1,13 +1,13 @@
-# 0010: Answer cache and quota protection for the public demo
+# 0010: Answer cache and quota protection for the web demo
 
 - **Status:** accepted
 - **Date:** 2026-12-13
 
 ## Context
 
-The public demo runs on the Gemini free tier: about 20 answer-model requests
-a day. With no protection, a few visitors (or one bot) would spend the day's
-quota and break the page for everyone else. Many visitors also ask the same
+The web demo runs on the Gemini free tier: about 20 answer-model requests
+a day. Shared with others, even a few visitors (or one bot) would spend the
+day's quota and break the page for everyone else. Many visitors also ask the same
 questions, starting with the example buttons.
 
 ## Decision
@@ -23,7 +23,7 @@ Hinglish, English), and only within the same **version**: a hash of the
 answer model, the prompts, the agent's tools, the index and the book. A hit
 says which question it matched, so a wrong match is visible to the user.
 
-**Quota protection**, off unless set (the demo sets it):
+**Quota protection**, off unless set (set it whenever the demo is shared):
 - `DEMO_DAILY_CALLS`: LLM calls per day (Pacific day, when Gemini's quota
   resets), kept below the real quota.
 - `DEMO_QUESTIONS_PER_VISITOR`: live questions per visitor per day.
@@ -71,8 +71,11 @@ Two findings shaped the design:
 - **Per-visitor counting trusts X-Forwarded-For behind a proxy.** A visitor
   can fake it, which only gets them around their own limit: the daily
   budget still caps the total. Addresses are never written to disk.
-- **The cache file resets** on hosts with temporary disks (e.g. a free
-  Hugging Face Space). It refills from use.
+- **The cache file resets** on hosts with temporary disks. It refills
+  from use.
+- **Not deployed publicly (yet).** The embedding model needs about 2 GB of
+  RAM; free hosts offer 512 MB, and the hosts that fit need a card or a paid
+  plan. The limits are ready for when it is.
 
 ## Revisit when
 
