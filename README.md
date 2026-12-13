@@ -140,3 +140,7 @@ uv run pytest                              # 148 tests, no API key needed
 - [docs/decisions/](docs/decisions/): why each important choice was made
 - [evals/](evals/): the eval set and judge calibration
 - [data/README.md](data/README.md): the textbook and its license
+
+## License
+
+Code: [MIT](LICENSE). The textbook, OpenStax *Concepts of Biology*, is CC BY 4.0 and is not included in this repo.
